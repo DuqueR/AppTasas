@@ -7,8 +7,8 @@ import com.example.CalculadoraVenezuelaApp
 
 /**
  * Battery-friendly background worker (Play-policy compliant, runs only with NetworkType.CONNECTED)
- * that checks real rates via the cached Edge CDN / public APIs and notifies the user
- * whenever BCV, USDT, EUR, or BTC changes meaningfully.
+ * that fetches fresh real rates (BCV, USDT, Euro, BTC) and triggers local variation notifications
+ * for the currencies enabled by the user.
  */
 class RateAlertWorker(
     appContext: Context,
@@ -19,16 +19,21 @@ class RateAlertWorker(
         val app = applicationContext as? CalculadoraVenezuelaApp ?: return Result.success()
         val container = app.container
         val prefs = container.preferencesRepository.getSnapshot()
-        if (!prefs.priceAlertsEnabled) return Result.success()
+        if (!prefs.priceAlertsEnabled || prefs.enabledAlertAssets.isEmpty()) {
+            return Result.success()
+        }
 
         return runCatching {
-            container.ratesRepository.refreshRates(force = false)
-            val latest = container.ratesRepository.getActiveRatesOnce()
-            RateNotificationManager.evaluateAndNotifyIfChanged(
-                context = applicationContext,
-                preferencesRepository = container.preferencesRepository,
-                newRates = latest
-            )
+            // Force a real network refresh when WorkManager wakes up so we never miss a rate change due to client TTL
+            val refreshResult = container.ratesRepository.refreshRates(force = true)
+            if (refreshResult.success) {
+                val latest = container.ratesRepository.getActiveRatesOnce()
+                RateNotificationManager.evaluateAndNotifyIfChanged(
+                    context = applicationContext,
+                    preferencesRepository = container.preferencesRepository,
+                    newRates = latest
+                )
+            }
             Result.success()
         }.getOrElse {
             Result.retry()

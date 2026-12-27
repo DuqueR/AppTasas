@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.BuildConfig
 import com.example.domain.model.Currency
 import com.example.domain.model.ExchangeRates
+import com.example.domain.model.MarketRateAsset
 import com.example.domain.model.NumberFormatStyle
 import com.example.domain.model.RateMode
 import com.example.ui.theme.TextSizePreference
@@ -44,11 +46,28 @@ data class UserPreferences(
     val widgetDarkTheme: Boolean = false,
     val hasCompletedOnboarding: Boolean = false,
     val priceAlertsEnabled: Boolean = false,
+    val alertBcvEnabled: Boolean = true,
+    val alertUsdtEnabled: Boolean = true,
+    val alertEurEnabled: Boolean = true,
+    val alertBtcEnabled: Boolean = false,
+    val pushAlertsEnabled: Boolean = true,
+    val alertCheckIntervalMinutes: Int = 15,
+    val fcmDeviceToken: String = "",
+    val lastAlertSummary: String = "",
+    val lastAlertTimestampMs: Long = 0L,
     val lastAlertedBcv: BigDecimal = BigDecimal.ZERO,
     val lastAlertedUsdt: BigDecimal = BigDecimal.ZERO,
     val lastAlertedEur: BigDecimal = BigDecimal.ZERO,
     val lastAlertedBtc: BigDecimal = BigDecimal.ZERO
-)
+) {
+    val enabledAlertAssets: Set<MarketRateAsset>
+        get() = buildSet {
+            if (alertBcvEnabled) add(MarketRateAsset.BCV)
+            if (alertUsdtEnabled) add(MarketRateAsset.USDT)
+            if (alertEurEnabled) add(MarketRateAsset.EUR)
+            if (alertBtcEnabled) add(MarketRateAsset.BTC)
+        }
+}
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -72,6 +91,15 @@ class UserPreferencesRepository(private val context: Context) {
         val WIDGET_DARK_THEME = booleanPreferencesKey("widget_dark_theme")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val PRICE_ALERTS_ENABLED = booleanPreferencesKey("price_alerts_enabled")
+        val ALERT_BCV_ENABLED = booleanPreferencesKey("alert_bcv_enabled")
+        val ALERT_USDT_ENABLED = booleanPreferencesKey("alert_usdt_enabled")
+        val ALERT_EUR_ENABLED = booleanPreferencesKey("alert_eur_enabled")
+        val ALERT_BTC_ENABLED = booleanPreferencesKey("alert_btc_enabled")
+        val PUSH_ALERTS_ENABLED = booleanPreferencesKey("push_alerts_enabled")
+        val ALERT_INTERVAL_MINUTES = intPreferencesKey("alert_interval_minutes")
+        val FCM_DEVICE_TOKEN = stringPreferencesKey("fcm_device_token")
+        val LAST_ALERT_SUMMARY = stringPreferencesKey("last_alert_summary")
+        val LAST_ALERT_TIMESTAMP_MS = longPreferencesKey("last_alert_timestamp_ms")
         val LAST_ALERTED_BCV = stringPreferencesKey("last_alerted_bcv")
         val LAST_ALERTED_USDT = stringPreferencesKey("last_alerted_usdt")
         val LAST_ALERTED_EUR = stringPreferencesKey("last_alerted_eur")
@@ -120,6 +148,15 @@ class UserPreferencesRepository(private val context: Context) {
             widgetDarkTheme = prefs[Keys.WIDGET_DARK_THEME] ?: false,
             hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false,
             priceAlertsEnabled = prefs[Keys.PRICE_ALERTS_ENABLED] ?: false,
+            alertBcvEnabled = prefs[Keys.ALERT_BCV_ENABLED] ?: true,
+            alertUsdtEnabled = prefs[Keys.ALERT_USDT_ENABLED] ?: true,
+            alertEurEnabled = prefs[Keys.ALERT_EUR_ENABLED] ?: true,
+            alertBtcEnabled = prefs[Keys.ALERT_BTC_ENABLED] ?: false,
+            pushAlertsEnabled = prefs[Keys.PUSH_ALERTS_ENABLED] ?: true,
+            alertCheckIntervalMinutes = (prefs[Keys.ALERT_INTERVAL_MINUTES] ?: 15).coerceIn(15, 120),
+            fcmDeviceToken = prefs[Keys.FCM_DEVICE_TOKEN] ?: "",
+            lastAlertSummary = prefs[Keys.LAST_ALERT_SUMMARY] ?: "",
+            lastAlertTimestampMs = prefs[Keys.LAST_ALERT_TIMESTAMP_MS] ?: 0L,
             lastAlertedBcv = prefs[Keys.LAST_ALERTED_BCV]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
             lastAlertedUsdt = prefs[Keys.LAST_ALERTED_USDT]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
             lastAlertedEur = prefs[Keys.LAST_ALERTED_EUR]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
@@ -215,6 +252,42 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setPriceAlertsEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { prefs ->
             prefs[Keys.PRICE_ALERTS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setAlertAssetEnabled(asset: MarketRateAsset, enabled: Boolean) {
+        context.userPreferencesDataStore.edit { prefs ->
+            when (asset) {
+                MarketRateAsset.BCV -> prefs[Keys.ALERT_BCV_ENABLED] = enabled
+                MarketRateAsset.USDT -> prefs[Keys.ALERT_USDT_ENABLED] = enabled
+                MarketRateAsset.EUR -> prefs[Keys.ALERT_EUR_ENABLED] = enabled
+                MarketRateAsset.BTC -> prefs[Keys.ALERT_BTC_ENABLED] = enabled
+            }
+        }
+    }
+
+    suspend fun setPushAlertsEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.PUSH_ALERTS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setAlertCheckIntervalMinutes(minutes: Int) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.ALERT_INTERVAL_MINUTES] = minutes.coerceIn(15, 120)
+        }
+    }
+
+    suspend fun saveFcmDeviceToken(token: String) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.FCM_DEVICE_TOKEN] = token.trim()
+        }
+    }
+
+    suspend fun recordLastAlert(summary: String, timestampMs: Long = System.currentTimeMillis()) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.LAST_ALERT_SUMMARY] = summary
+            prefs[Keys.LAST_ALERT_TIMESTAMP_MS] = timestampMs
         }
     }
 

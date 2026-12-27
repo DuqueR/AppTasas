@@ -467,21 +467,6 @@ private fun HistorySummaryHeroCard(
             )
             .clip(cardShape)
             .background(heroGradient)
-            .drawBehind {
-                val ringCenter = Offset(size.width * 0.90f, size.height * 0.16f)
-                drawCircle(
-                    color = PureWhite.copy(alpha = 0.06f),
-                    radius = size.height * 0.65f,
-                    center = ringCenter,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
-                )
-                drawCircle(
-                    color = PureWhite.copy(alpha = 0.04f),
-                    radius = size.height * 0.38f,
-                    center = ringCenter,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
-                )
-            }
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(

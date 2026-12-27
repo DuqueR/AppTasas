@@ -848,36 +848,6 @@ private fun SculptedConverterCard(
             .then(shadowMod)
             .clip(shape)
             .background(cardBrush)
-            .drawBehind {
-                // Subtle concentric watermark circles inside Petrol Hero card (signature motif from reference!)
-                if (isHeroResult) {
-                    val ringCenter1 = Offset(size.width * 0.92f, size.height * 0.18f)
-                    drawCircle(
-                        color = PureWhite.copy(alpha = 0.05f),
-                        radius = size.height * 0.72f,
-                        center = ringCenter1,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
-                    )
-                    drawCircle(
-                        color = PureWhite.copy(alpha = 0.04f),
-                        radius = size.height * 0.45f,
-                        center = ringCenter1,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                ApricotAccent.copy(alpha = 0.14f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.08f, size.height * 0.88f),
-                            radius = size.width * 0.45f
-                        ),
-                        radius = size.width * 0.45f,
-                        center = Offset(size.width * 0.08f, size.height * 0.88f)
-                    )
-                }
-            }
             .border(width = 1.dp, brush = borderBrush, shape = shape)
     ) {
         content()

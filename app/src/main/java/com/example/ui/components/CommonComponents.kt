@@ -75,6 +75,7 @@ import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.ObsidianDarkElevated
 import com.example.ui.theme.ObsidianDarkSurface
 import com.example.ui.theme.PeachCream
+import com.example.ui.theme.PetrolDeep
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.TurquoiseBright
 import com.example.ui.theme.TurquoisePrimary
@@ -439,7 +440,7 @@ fun IntegratedNumericKeypad(
             TactilePillKey(
                 label = decimalLabel,
                 keyHeight = keyHeight,
-                elevated = isDark,
+                elevated = true,
                 onClick = onDecimal,
                 modifier = Modifier
                     .weight(1f)
@@ -498,23 +499,22 @@ private fun TactilePillKey(
     val keyBrush = when {
         pressed -> Brush.verticalGradient(
             colors = if (isDark) {
-                listOf(ApricotAccent.copy(alpha = 0.28f), ApricotAccent.copy(alpha = 0.14f))
+                listOf(ApricotAccent.copy(alpha = 0.30f), ApricotAccent.copy(alpha = 0.16f))
             } else {
-                listOf(PeachCream, Color(0xFFFCE2C8))
+                listOf(PeachCream, Color(0xFFFBD9B8))
             }
         )
         !elevated -> Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Transparent))
         isDark -> Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF1F3E4D),
-                ObsidianDarkElevated,
-                ObsidianDarkSurface
+                Color(0xFF234758),
+                Color(0xFF1A3746)
             )
         )
         else -> Brush.verticalGradient(
             colors = listOf(
-                PureWhite,
-                Color(0xFFFAF8F4)
+                Color(0xFFEDF2F4),
+                Color(0xFFE2EAED)
             )
         )
     }
@@ -522,31 +522,31 @@ private fun TactilePillKey(
     val rimBrush = when {
         pressed -> Brush.verticalGradient(
             colors = listOf(
-                ApricotAccent.copy(alpha = 0.78f),
-                ApricotAccent.copy(alpha = 0.35f)
+                ApricotAccent.copy(alpha = 0.85f),
+                ApricotAccent.copy(alpha = 0.42f)
             )
         )
         !elevated -> null
         isDark -> Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.14f),
-                Color.White.copy(alpha = 0.04f)
+                PureWhite.copy(alpha = 0.22f),
+                PureWhite.copy(alpha = 0.08f)
             )
         )
         else -> Brush.verticalGradient(
             colors = listOf(
-                PureWhite,
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                PetrolDeep.copy(alpha = 0.18f),
+                PetrolDeep.copy(alpha = 0.10f)
             )
         )
     }
 
     val shadowModifier = if (elevated && !isDark) {
         Modifier.shadow(
-            elevation = if (pressed) 1.dp else 5.dp,
+            elevation = if (pressed) 1.dp else 3.dp,
             shape = CircleShape,
-            ambientColor = WarmShadowColor.copy(alpha = 0.14f),
-            spotColor = WarmShadowColor.copy(alpha = 0.14f)
+            ambientColor = PetrolDeep.copy(alpha = 0.16f),
+            spotColor = PetrolDeep.copy(alpha = 0.16f)
         )
     } else {
         Modifier

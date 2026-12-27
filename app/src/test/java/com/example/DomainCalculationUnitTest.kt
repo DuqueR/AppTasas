@@ -264,4 +264,74 @@ class DomainCalculationUnitTest {
 
         assertNull(btcChange)
     }
+
+    @Test
+    fun `rate change detector filters strictly by enabled currencies BCV USDT and Euro`() {
+        val baseline = RateAlertBaseline(
+            bcv = BigDecimal("100.00"),
+            usdt = BigDecimal("110.00"),
+            eur = BigDecimal("108.00"),
+            btc = BigDecimal("90000.00")
+        )
+        val updated = sampleRates.copy(
+            usdToVes = BigDecimal("102.00"),   // +2.00%
+            usdtToVes = BigDecimal("113.30"),  // +3.00%
+            usdToEur = BigDecimal("0.90"),     // EUR = 113.33 Bs (+4.94%)
+            btcToUsd = BigDecimal("95000.00")  // +5.56%
+        )
+        val onlyBcvAndEur = RateChangeDetector.detectChanges(
+            baseline = baseline,
+            current = updated,
+            enabledAssets = setOf(
+                com.example.domain.model.MarketRateAsset.BCV,
+                com.example.domain.model.MarketRateAsset.EUR
+            )
+        )
+        val detectedAssets = onlyBcvAndEur.map { it.asset }.toSet()
+        assertEquals(
+            setOf(
+                com.example.domain.model.MarketRateAsset.BCV,
+                com.example.domain.model.MarketRateAsset.EUR
+            ),
+            detectedAssets
+        )
+    }
+
+    @Test
+    fun `push payload parser handles single asset and multi-currency FCM messages cleanly`() {
+        val baseline = RateAlertBaseline(
+            bcv = BigDecimal("58.00"),
+            usdt = BigDecimal("64.00"),
+            eur = BigDecimal("62.50")
+        )
+        val singleEuro = RateChangeDetector.parsePushPayload(
+            data = mapOf(
+                "asset" to "EUR",
+                "rate" to "63.75",
+                "previous" to "62.50"
+            ),
+            baseline = baseline
+        )
+        assertEquals(1, singleEuro.size)
+        assertEquals(com.example.domain.model.MarketRateAsset.EUR, singleEuro.first().asset)
+        assertEquals(BigDecimal("1.25"), singleEuro.first().deltaValue)
+        assertEquals(BigDecimal("2.00"), singleEuro.first().deltaPercent)
+
+        val multiSnapshot = RateChangeDetector.parsePushPayload(
+            data = mapOf(
+                "bcv" to "58.58",
+                "usdt" to "63.36",
+                "eur" to "62.50" // unchanged
+            ),
+            baseline = baseline,
+            enabledAssets = setOf(
+                com.example.domain.model.MarketRateAsset.BCV,
+                com.example.domain.model.MarketRateAsset.USDT,
+                com.example.domain.model.MarketRateAsset.EUR
+            )
+        )
+        assertEquals(2, multiSnapshot.size)
+        assertTrue(multiSnapshot.any { it.asset == com.example.domain.model.MarketRateAsset.BCV && it.isUp })
+        assertTrue(multiSnapshot.any { it.asset == com.example.domain.model.MarketRateAsset.USDT && !it.isUp })
+    }
 }

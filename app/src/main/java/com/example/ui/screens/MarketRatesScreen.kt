@@ -332,33 +332,6 @@ fun MarketRatesScreen(
                         .then(shadowMod)
                         .clip(heroShape)
                         .background(heroBgBrush)
-                        .drawBehind {
-                            val ringCenter = Offset(size.width * 0.90f, size.height * 0.10f)
-                            drawCircle(
-                                color = PureWhite.copy(alpha = 0.06f),
-                                radius = size.width * 0.34f,
-                                center = ringCenter,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
-                            )
-                            drawCircle(
-                                color = PureWhite.copy(alpha = 0.04f),
-                                radius = size.width * 0.20f,
-                                center = ringCenter,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        ApricotAccent.copy(alpha = 0.16f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(size.width * 0.85f, size.height * 0.10f),
-                                    radius = size.width * 0.65f
-                                ),
-                                radius = size.width * 0.65f,
-                                center = Offset(size.width * 0.85f, size.height * 0.10f)
-                            )
-                        }
                         .border(width = 1.1.dp, brush = heroRimBrush, shape = heroShape)
                 ) {
                     Column(

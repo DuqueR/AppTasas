@@ -13,11 +13,12 @@ import com.example.ui.navigation.CalculadoraVenezuelaRoot
 class MainActivity : ComponentActivity() {
 
     private var pendingShortcutAction by mutableStateOf<String?>(null)
+    private var pendingMarketAssetId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        pendingShortcutAction = intent?.getStringExtra(EXTRA_SHORTCUT_ACTION)
+        extractIntentActions(intent)
 
         val container = (application as CalculadoraVenezuelaApp).container
 
@@ -25,7 +26,9 @@ class MainActivity : ComponentActivity() {
             CalculadoraVenezuelaRoot(
                 container = container,
                 pendingShortcutAction = pendingShortcutAction,
-                onShortcutHandled = { pendingShortcutAction = null }
+                onShortcutHandled = { pendingShortcutAction = null },
+                pendingMarketAssetId = pendingMarketAssetId,
+                onMarketAssetHandled = { pendingMarketAssetId = null }
             )
         }
     }
@@ -33,13 +36,21 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.getStringExtra(EXTRA_SHORTCUT_ACTION)?.let { action ->
+        extractIntentActions(intent)
+    }
+
+    private fun extractIntentActions(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_SHORTCUT_ACTION)?.let { action ->
             pendingShortcutAction = action
+        }
+        intent?.getStringExtra(EXTRA_OPEN_MARKET_ASSET)?.let { assetId ->
+            pendingMarketAssetId = assetId
         }
     }
 
     companion object {
         const val EXTRA_SHORTCUT_ACTION = "shortcut_action"
+        const val EXTRA_OPEN_MARKET_ASSET = "open_market_asset"
         const val SHORTCUT_SCAN = "scan"
         const val SHORTCUT_CHANGE = "change"
         const val SHORTCUT_USD_BS = "usd_bs"

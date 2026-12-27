@@ -29,7 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +45,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -136,13 +140,27 @@ fun InteractiveRateLineChart(
     val activePoint = points[activeIdx]
 
     Column(modifier = modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val horizontalPadPx = with(density) { 10.dp.toPx() }
+        var pillWidthPx by remember { mutableIntStateOf(0) }
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(216.dp)
         ) {
             val totalWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            val usableChartWidthPx = (totalWidthPx - horizontalPadPx * 2f).coerceAtLeast(1f)
             val normX = activeIdx.toFloat() / (points.size - 1).toFloat()
+            val activeDotX = horizontalPadPx + normX * usableChartWidthPx
+
+            fun indexForTouchX(touchX: Float, canvasWidth: Float): Int {
+                val usable = (canvasWidth - horizontalPadPx * 2f).coerceAtLeast(1f)
+                val fraction = ((touchX - horizontalPadPx) / usable).coerceIn(0f, 1f)
+                return (fraction * (points.size - 1))
+                    .roundToInt()
+                    .coerceIn(0, points.lastIndex)
+            }
 
             Canvas(
                 modifier = Modifier
@@ -150,9 +168,7 @@ fun InteractiveRateLineChart(
                     .pointerInput(points) {
                         detectTapGestures(
                             onTap = { offset ->
-                                val idx = ((offset.x / size.width.coerceAtLeast(1)) * (points.size - 1))
-                                    .roundToInt()
-                                    .coerceIn(0, points.lastIndex)
+                                val idx = indexForTouchX(offset.x, size.width.toFloat())
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectIndex(if (selectedIndex == idx) null else idx)
                             }
@@ -161,13 +177,17 @@ fun InteractiveRateLineChart(
                     .pointerInput(points) {
                         var lastScrubIdx = -1
                         detectHorizontalDragGestures(
+                            onDragStart = { startOffset ->
+                                val idx = indexForTouchX(startOffset.x, size.width.toFloat())
+                                lastScrubIdx = idx
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectIndex(idx)
+                            },
                             onDragEnd = { lastScrubIdx = -1 },
                             onDragCancel = { lastScrubIdx = -1 },
                             onHorizontalDrag = { change, _ ->
                                 change.consume()
-                                val idx = ((change.position.x / size.width.coerceAtLeast(1)) * (points.size - 1))
-                                    .roundToInt()
-                                    .coerceIn(0, points.lastIndex)
+                                val idx = indexForTouchX(change.position.x, size.width.toFloat())
                                 if (idx != lastScrubIdx) {
                                     lastScrubIdx = idx
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -179,7 +199,7 @@ fun InteractiveRateLineChart(
             ) {
                 val topPad = 38.dp.toPx()
                 val bottomPad = 16.dp.toPx()
-                val horizontalPad = 10.dp.toPx()
+                val horizontalPad = horizontalPadPx
                 val chartW = (size.width - horizontalPad * 2).coerceAtLeast(1f)
                 val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
 
@@ -313,12 +333,12 @@ fun InteractiveRateLineChart(
                 )
             }
 
-            // Floating Value + Date Callout Pill positioned dynamically above the inspected point!
+            // Floating Value + Date Callout Pill measured with onSizeChanged & aligned to exact active dot X
             val tooltipLabel = "${activePoint.dateLabel} · ${MoneyFormatter.formatNumber(activePoint.value, style, 2)}"
-            val approxPillWidthPx = (tooltipLabel.length * 7.8f + 26f) * (totalWidthPx / maxWidth.value.coerceAtLeast(1f))
-            val desiredCenterX = normX * totalWidthPx
-            val clampedOffsetX = (desiredCenterX - approxPillWidthPx / 2f)
-                .coerceIn(4f, (totalWidthPx - approxPillWidthPx - 4f).coerceAtLeast(4f))
+            val effectivePillW = if (pillWidthPx > 0) pillWidthPx.toFloat() else (tooltipLabel.length * 8.5f + 24f) * density.density
+            val maxOffsetX = (totalWidthPx - effectivePillW - 4f).coerceAtLeast(4f)
+            val clampedOffsetX = (activeDotX - effectivePillW / 2f)
+                .coerceIn(4f, maxOffsetX)
                 .roundToInt()
 
             Surface(
@@ -339,6 +359,7 @@ fun InteractiveRateLineChart(
                 shadowElevation = if (selectedIndex != null) 6.dp else 1.dp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .onSizeChanged { pillWidthPx = it.width }
                     .offset { IntOffset(clampedOffsetX, 0) }
             ) {
                 Text(

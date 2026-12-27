@@ -11,6 +11,7 @@ import com.example.domain.MoneyFormatter
 import com.example.domain.ParseAmountResult
 import com.example.domain.model.Currency
 import com.example.domain.model.ExchangeRates
+import com.example.domain.model.MarketRateAsset
 import com.example.domain.model.NumberFormatStyle
 import com.example.domain.model.RateMode
 import com.example.ui.theme.TextSizePreference
@@ -27,6 +28,7 @@ data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val activeRates: ExchangeRates = ExchangeRates.unavailable(),
     val isRefreshing: Boolean = false,
+    val isFcmConfigured: Boolean = false,
     val snackbarMessage: String? = null
 )
 
@@ -37,6 +39,7 @@ class SettingsViewModel(
     private val preferencesRepository: UserPreferencesRepository = container.preferencesRepository
     private val ratesRepository: RatesRepository = container.ratesRepository
     private val _snackbar = MutableStateFlow<String?>(null)
+    private val fcmConfigured: Boolean = container.isFcmConfigured()
 
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesRepository.preferencesFlow,
@@ -48,12 +51,13 @@ class SettingsViewModel(
             preferences = prefs,
             activeRates = rates,
             isRefreshing = refreshing,
+            isFcmConfigured = fcmConfigured,
             snackbarMessage = snack
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState()
+        initialValue = SettingsUiState(isFcmConfigured = fcmConfigured)
     )
 
     fun moveFavoriteUp(currency: Currency) {
@@ -172,9 +176,49 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.setPriceAlertsEnabled(enabled)
             _snackbar.value = if (enabled) {
-                "Alertas activadas · Te avisaremos cuando cambie una moneda"
+                "Alertas activadas · Monitoreando variaciones de BCV, USDT y Euro"
             } else {
                 "Alertas de cambio de tasa desactivadas"
+            }
+        }
+    }
+
+    fun setAlertAssetEnabled(asset: MarketRateAsset, enabled: Boolean) {
+        viewModelScope.launch {
+            container.setAlertAssetEnabled(asset, enabled)
+            _snackbar.value = if (enabled) {
+                "Alertas activadas para ${asset.fullTitle}"
+            } else {
+                "Alertas pausadas para ${asset.fullTitle}"
+            }
+        }
+    }
+
+    fun setPushAlertsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.setPushAlertsEnabled(enabled)
+            _snackbar.value = if (enabled) {
+                if (fcmConfigured) "Notificaciones Push FCM sincronizadas" else "Push habilitado (agrega google-services.json para activar FCM)"
+            } else {
+                "Notificaciones Push pausadas · Solo alertas locales activas"
+            }
+        }
+    }
+
+    fun setAlertCheckIntervalMinutes(minutes: Int) {
+        viewModelScope.launch {
+            container.setAlertCheckIntervalMinutes(minutes)
+            _snackbar.value = "Verificación automática ajustada a cada $minutes min"
+        }
+    }
+
+    fun sendTestNotification() {
+        viewModelScope.launch {
+            val posted = container.sendTestRateNotification()
+            _snackbar.value = if (posted) {
+                "Notificación local de prueba enviada"
+            } else {
+                "Activa el permiso de notificaciones en el sistema para recibir alertas"
             }
         }
     }

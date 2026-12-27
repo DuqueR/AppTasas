@@ -29,9 +29,13 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,22 +64,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.domain.MoneyFormatter
 import com.example.domain.model.Currency
+import com.example.domain.model.MarketRateAsset
 import com.example.domain.model.NumberFormatStyle
 import com.example.domain.model.RateMode
+import com.example.service.PushNotificationManager
 import com.example.service.RateNotificationManager
 import com.example.ui.components.CurrencySelectorPill
 import com.example.ui.components.LiquidDropletToggle
+import com.example.ui.theme.ApricotAccent
 import com.example.ui.theme.CoralAccent
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.PeachCream
+import com.example.ui.theme.PeachDarkTint
+import com.example.ui.theme.PositiveGreen
+import com.example.ui.theme.PureWhite
 import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TurquoisePrimary
@@ -100,6 +113,10 @@ fun SettingsScreen(
     onSetTextSize: (TextSizePreference) -> Unit,
     onSetVibrateOnScan: (Boolean) -> Unit,
     onSetPriceAlertsEnabled: (Boolean) -> Unit,
+    onSetAlertAssetEnabled: (MarketRateAsset, Boolean) -> Unit = { _, _ -> },
+    onSetPushAlertsEnabled: (Boolean) -> Unit = {},
+    onSetAlertIntervalMinutes: (Int) -> Unit = {},
+    onSendTestNotification: () -> Unit = {},
     onReplayGuidedTour: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onClearAllData: () -> Unit,
@@ -107,10 +124,13 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val isDark = LocalIsDarkTheme.current
     val snackbarHostState = remember { SnackbarHostState() }
     val prefs = state.preferences
     val style = prefs.numberFormatStyle
     var notifPermissionDenied by remember { mutableStateOf(false) }
+    var pendingTestAfterGrant by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -118,8 +138,13 @@ fun SettingsScreen(
         if (granted) {
             notifPermissionDenied = false
             onSetPriceAlertsEnabled(true)
+            if (pendingTestAfterGrant) {
+                pendingTestAfterGrant = false
+                onSendTestNotification()
+            }
         } else {
             notifPermissionDenied = true
+            pendingTestAfterGrant = false
             onSetPriceAlertsEnabled(false)
         }
     }
@@ -137,6 +162,17 @@ fun SettingsScreen(
         } else {
             notifPermissionDenied = false
             onSetPriceAlertsEnabled(true)
+        }
+    }
+
+    fun handleSendTestNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !RateNotificationManager.hasNotificationPermission(context)
+        ) {
+            pendingTestAfterGrant = true
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onSendTestNotification()
         }
     }
 
@@ -507,9 +543,12 @@ fun SettingsScreen(
                                 modifier = Modifier.testTag("settings_vibrate_switch")
                             )
                         }
+                    }
+                }
 
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-
+                // 4B. Dedicated Local + Push Notifications Card (BCV, USDT, Euro)
+                item {
+                    SettingsGroupCard(title = "Notificaciones de tasas (Locales y Push)") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -523,12 +562,12 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = Icons.Default.NotificationsActive,
                                     contentDescription = null,
-                                    tint = if (prefs.priceAlertsEnabled) TurquoisePrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (prefs.priceAlertsEnabled) ApricotAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Alertas de cambio de monedas",
+                                        text = "Alertas de variación",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -536,7 +575,7 @@ fun SettingsScreen(
                                         text = if (notifPermissionDenied) {
                                             "Permiso de notificaciones denegado en el sistema."
                                         } else {
-                                            "Notificación con variación cuando cambien BCV, USDT, EUR o BTC"
+                                            "Avisa con variación (% y Bs) cuando cambien las divisas elegidas"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (notifPermissionDenied) CoralAccent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -548,6 +587,172 @@ fun SettingsScreen(
                                 onCheckedChange = { handleTogglePriceAlerts(it) },
                                 modifier = Modifier.testTag("settings_price_alerts_switch")
                             )
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                        Text(
+                            text = "Divisas monitoreadas",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val assetChips = listOf(
+                                Triple(MarketRateAsset.BCV, "BCV", prefs.alertBcvEnabled),
+                                Triple(MarketRateAsset.USDT, "USDT", prefs.alertUsdtEnabled),
+                                Triple(MarketRateAsset.EUR, "Euro", prefs.alertEurEnabled),
+                                Triple(MarketRateAsset.BTC, "BTC", prefs.alertBtcEnabled)
+                            )
+                            assetChips.forEach { (asset, label, enabled) ->
+                                FilterChip(
+                                    selected = enabled,
+                                    onClick = { onSetAlertAssetEnabled(asset, !enabled) },
+                                    label = { Text(label, fontWeight = if (enabled) FontWeight.Bold else FontWeight.Medium) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("settings_alert_asset_${asset.id.lowercase()}")
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Frecuencia de revisión local en segundo plano",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(15, 30, 60).forEach { mins ->
+                                FilterChip(
+                                    selected = prefs.alertCheckIntervalMinutes == mins,
+                                    onClick = { onSetAlertIntervalMinutes(mins) },
+                                    label = { Text("$mins min") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("settings_alert_interval_$mins")
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = if (state.isFcmConfigured) Icons.Default.CloudDone else Icons.Default.CloudQueue,
+                                    contentDescription = null,
+                                    tint = if (state.isFcmConfigured) PositiveGreen else ApricotAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Notificaciones Push (FCM)",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (state.isFcmConfigured) {
+                                            "Conectado · Temas activos: ${PushNotificationManager.TOPIC_BCV}, ${PushNotificationManager.TOPIC_USDT}, ${PushNotificationManager.TOPIC_EUR}"
+                                        } else {
+                                            "Alertas locales activas · Agrega google-services.json de Firebase Console para Push remoto"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            LiquidDropletToggle(
+                                checked = prefs.pushAlertsEnabled,
+                                onCheckedChange = onSetPushAlertsEnabled,
+                                modifier = Modifier.testTag("settings_push_alerts_switch")
+                            )
+                        }
+
+                        if (state.isFcmConfigured && prefs.fcmDeviceToken.isNotBlank()) {
+                            Surface(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(prefs.fcmDeviceToken))
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isDark) PeachDarkTint else PeachCream.copy(alpha = 0.72f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("settings_copy_fcm_token")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Token FCM del dispositivo",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "${prefs.fcmDeviceToken.take(26)}...",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFamily),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ContentCopy,
+                                        contentDescription = "Copiar token FCM",
+                                        tint = ApricotAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (prefs.lastAlertSummary.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Última alerta: ${prefs.lastAlertSummary}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = { handleSendTestNotification() },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ApricotAccent,
+                                contentColor = PureWhite
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_test_notification_button")
+                        ) {
+                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Probar notificación local ahora", fontWeight = FontWeight.Bold)
                         }
                     }
                 }

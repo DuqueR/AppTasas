@@ -60,11 +60,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.MainActivity
 import com.example.di.AppContainer
+import com.example.domain.RateChangeDetector
 import com.example.domain.model.OperationType
 import com.example.ui.components.FloatingNavItem
 import com.example.ui.components.FloatingPillNavBar
 import com.example.ui.components.GuidedTourOverlay
-import com.example.ui.components.LiquidScreenTransitionOverlay
 import com.example.ui.screens.ChangeCalculatorScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
@@ -119,7 +119,9 @@ private val topLevelDestinations = listOf(
 fun CalculadoraVenezuelaRoot(
     container: AppContainer,
     pendingShortcutAction: String?,
-    onShortcutHandled: () -> Unit
+    onShortcutHandled: () -> Unit,
+    pendingMarketAssetId: String? = null,
+    onMarketAssetHandled: () -> Unit = {}
 ) {
     val calculatorViewModel: CalculatorViewModel = viewModel(
         factory = CalculatorViewModel.Factory(
@@ -225,6 +227,21 @@ fun CalculadoraVenezuelaRoot(
                     }
                     onShortcutHandled()
                 }
+            }
+        }
+
+        LaunchedEffect(pendingMarketAssetId) {
+            val assetId = pendingMarketAssetId
+            if (!assetId.isNullOrBlank()) {
+                RateChangeDetector.parseAsset(assetId)?.let { asset ->
+                    marketViewModel.selectAsset(asset)
+                }
+                navController.navigate(MarketRoute) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+                onMarketAssetHandled()
             }
         }
 
@@ -480,6 +497,10 @@ fun CalculadoraVenezuelaRoot(
                                 onSetTextSize = settingsViewModel::setTextSize,
                                 onSetVibrateOnScan = settingsViewModel::setVibrateOnScan,
                                 onSetPriceAlertsEnabled = settingsViewModel::setPriceAlertsEnabled,
+                                onSetAlertAssetEnabled = settingsViewModel::setAlertAssetEnabled,
+                                onSetPushAlertsEnabled = settingsViewModel::setPushAlertsEnabled,
+                                onSetAlertIntervalMinutes = settingsViewModel::setAlertCheckIntervalMinutes,
+                                onSendTestNotification = settingsViewModel::sendTestNotification,
                                 onReplayGuidedTour = {
                                     navigateTopLevel(HomeRoute)
                                     showGuidedTour = true
@@ -601,13 +622,6 @@ fun CalculadoraVenezuelaRoot(
                             })
                         }
                     }
-
-                        // Curved liquid water-droplet wave sweep on every screen/tab transition
-                        LiquidScreenTransitionOverlay(
-                            transitionKey = currentDestination?.route,
-                            direction = navDirection,
-                            modifier = Modifier.fillMaxSize()
-                        )
                     }
                 }
             }

@@ -7,7 +7,9 @@ import com.example.data.remote.RatesApiService
 import com.example.data.repository.HistoryRepository
 import com.example.data.repository.RatesRepository
 import com.example.data.repository.ShoppingRepository
+import com.example.domain.model.MarketRateAsset
 import com.example.service.LocalOcrService
+import com.example.service.PushNotificationManager
 import com.example.service.RateNotificationManager
 import com.example.widget.QuickRateWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -58,8 +60,11 @@ class AppContainer(val context: Context) {
 
     val localOcrService: LocalOcrService by lazy { LocalOcrService() }
 
+    fun isFcmConfigured(): Boolean = PushNotificationManager.isFcmConfigured(context)
+
     suspend fun setPriceAlertsEnabled(enabled: Boolean) {
         preferencesRepository.setPriceAlertsEnabled(enabled)
+        val prefs = preferencesRepository.getSnapshot()
         if (enabled) {
             val current = ratesRepository.getActiveRatesOnce()
             if (current.hasRealRates) {
@@ -70,14 +75,58 @@ class AppContainer(val context: Context) {
                     btc = current.btcToUsd
                 )
             }
-            RateNotificationManager.schedulePeriodicChecks(context)
+            RateNotificationManager.schedulePeriodicChecks(
+                context = context,
+                intervalMinutes = prefs.alertCheckIntervalMinutes,
+                replaceExisting = true
+            )
         } else {
             RateNotificationManager.cancelPeriodicChecks(context)
         }
+        PushNotificationManager.syncSubscriptions(context, prefs, preferencesRepository)
+    }
+
+    suspend fun setAlertAssetEnabled(asset: MarketRateAsset, enabled: Boolean) {
+        preferencesRepository.setAlertAssetEnabled(asset, enabled)
+        val prefs = preferencesRepository.getSnapshot()
+        PushNotificationManager.syncSubscriptions(context, prefs, preferencesRepository)
+    }
+
+    suspend fun setPushAlertsEnabled(enabled: Boolean) {
+        preferencesRepository.setPushAlertsEnabled(enabled)
+        val prefs = preferencesRepository.getSnapshot()
+        PushNotificationManager.syncSubscriptions(context, prefs, preferencesRepository)
+    }
+
+    suspend fun setAlertCheckIntervalMinutes(minutes: Int) {
+        preferencesRepository.setAlertCheckIntervalMinutes(minutes)
+        val prefs = preferencesRepository.getSnapshot()
+        if (prefs.priceAlertsEnabled) {
+            RateNotificationManager.schedulePeriodicChecks(
+                context = context,
+                intervalMinutes = prefs.alertCheckIntervalMinutes,
+                replaceExisting = true
+            )
+        }
+    }
+
+    suspend fun sendTestRateNotification(): Boolean {
+        val prefs = preferencesRepository.getSnapshot()
+        val rates = ratesRepository.getActiveRatesOnce()
+        val posted = RateNotificationManager.postTestNotification(
+            context = context,
+            rates = rates,
+            style = prefs.numberFormatStyle
+        )
+        if (posted) {
+            preferencesRepository.recordLastAlert("Prueba local enviada correctamente")
+        }
+        return posted
     }
 
     suspend fun clearAllLocalData() {
         RateNotificationManager.cancelPeriodicChecks(context)
+        PushNotificationManager.unsubscribeAll(context)
         historyRepository.clearAll()
         shoppingRepository.clearAll()
         ratesRepository.clearCachedRates()

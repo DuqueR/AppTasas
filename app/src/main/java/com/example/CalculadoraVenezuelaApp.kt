@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import com.example.di.AppContainer
+import com.example.service.PushNotificationManager
 import com.example.service.RateNotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +22,17 @@ class CalculadoraVenezuelaApp : Application() {
         appScope.launch {
             val prefs = container.preferencesRepository.getSnapshot()
             if (prefs.priceAlertsEnabled) {
-                RateNotificationManager.schedulePeriodicChecks(this@CalculadoraVenezuelaApp)
+                RateNotificationManager.schedulePeriodicChecks(
+                    context = this@CalculadoraVenezuelaApp,
+                    intervalMinutes = prefs.alertCheckIntervalMinutes,
+                    replaceExisting = false
+                )
             }
+            PushNotificationManager.syncSubscriptions(
+                context = this@CalculadoraVenezuelaApp,
+                prefs = prefs,
+                preferencesRepository = container.preferencesRepository
+            )
         }
     }
 }

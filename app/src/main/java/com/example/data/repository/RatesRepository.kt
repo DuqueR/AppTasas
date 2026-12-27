@@ -36,6 +36,7 @@ import java.math.RoundingMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.random.Random
 
 data class RateRefreshResult(
@@ -88,7 +89,11 @@ class RatesRepository(
                 val grouped = entities.mapNotNull { it.toDomain() }
                     .groupBy { it.asset }
                 MarketRateAsset.entries.associateWith { asset ->
-                    sanitizeHistorySeries(grouped[asset].orEmpty().sortedBy { it.epochMillis })
+                    val uniqueOrdered = grouped[asset].orEmpty()
+                        .associateBy { it.dateIso }
+                        .values
+                        .sortedBy { it.dateIso }
+                    sanitizeHistorySeries(uniqueOrdered)
                 }
             }
             .stateIn(
@@ -323,8 +328,6 @@ class RatesRepository(
         latestRates: ExchangeRates,
         cdnBaseUrl: String = ""
     ) = coroutineScope {
-        val isoParser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-
         // 1. Try unified Edge CDN /history endpoint first if configured (1 cached request for all 4 assets!)
         if (cdnBaseUrl.startsWith("http://") || cdnBaseUrl.startsWith("https://")) {
             val historyUrl = if (cdnBaseUrl.endsWith(".json")) {
@@ -341,7 +344,7 @@ class RatesRepository(
                     items.forEach { item ->
                         val dateRaw = item.dateIso?.take(10) ?: return@forEach
                         val value = item.value?.takeIf { it > 0.0 } ?: return@forEach
-                        val epoch = runCatching { isoParser.parse(dateRaw)?.time }.getOrNull() ?: return@forEach
+                        val epoch = parseIsoDateNoonUtc(dateRaw) ?: return@forEach
                         cdnEntities.add(
                             RateHistoryPointEntity(
                                 asset = assetEnum.id,
@@ -353,8 +356,9 @@ class RatesRepository(
                     }
                 }
                 if (cdnEntities.isNotEmpty()) {
+                    val deduped = cdnEntities.associateBy { it.asset to it.dateIso }.values.toList()
                     rateHistoryDao.clear()
-                    rateHistoryDao.upsertAll(cdnEntities)
+                    rateHistoryDao.upsertAll(deduped)
                     return@coroutineScope
                 }
             }
@@ -382,7 +386,7 @@ class RatesRepository(
         // Parse real BCV + derive real EUR/VES history from BCV / usdToEur
         val bcvItems = bcvHistoryDeferred.await().orEmpty().takeLast(90)
         bcvItems.forEach { item ->
-            parseDolarHistoryEntity(MarketRateAsset.BCV, item, isoParser)?.let { bcvEntity ->
+            parseDolarHistoryEntity(MarketRateAsset.BCV, item)?.let { bcvEntity ->
                 allEntities.add(bcvEntity)
                 val bcvVal = bcvEntity.value.toBigDecimalOrNull()
                 if (bcvVal != null && latestRates.usdToEur > BigDecimal.ZERO) {
@@ -402,12 +406,15 @@ class RatesRepository(
         // Parse real USDT / Paralelo history
         val usdtItems = usdtHistoryDeferred.await().orEmpty().takeLast(90)
         usdtItems.forEach { item ->
-            parseDolarHistoryEntity(MarketRateAsset.USDT, item, isoParser)?.let {
+            parseDolarHistoryEntity(MarketRateAsset.USDT, item)?.let {
                 allEntities.add(it)
             }
         }
 
         // Parse real Bitcoin daily klines from Binance public API
+        val utcIsoFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
         val btcJson = btcKlinesDeferred.await()
         if (!btcJson.isNullOrBlank()) {
             runCatching {
@@ -417,13 +424,14 @@ class RatesRepository(
                     val openTimeMs = candle.optLong(0, 0L)
                     val closePrice = candle.optString(4, "").toBigDecimalOrNull() ?: continue
                     if (openTimeMs > 0L && closePrice > BigDecimal.ZERO) {
-                        val dateIso = isoParser.format(Date(openTimeMs))
+                        val dateIso = utcIsoFormatter.format(Date(openTimeMs))
+                        val noonEpoch = parseIsoDateNoonUtc(dateIso) ?: openTimeMs
                         allEntities.add(
                             RateHistoryPointEntity(
                                 asset = MarketRateAsset.BTC.id,
                                 dateIso = dateIso,
                                 value = closePrice.setScale(2, RoundingMode.HALF_UP).toPlainString(),
-                                epochMillis = openTimeMs
+                                epochMillis = noonEpoch
                             )
                         )
                     }
@@ -431,26 +439,36 @@ class RatesRepository(
             }
         }
 
-        // Append today's verified real live point for each asset that has a positive real rate
-        val todayIso = isoParser.format(Date())
-        val nowMs = System.currentTimeMillis()
+        // Append today's verified real live point ONLY when it doesn't invert a newer official BCV value date
+        val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val todayNoonEpoch = parseIsoDateNoonUtc(todayIso) ?: System.currentTimeMillis()
         MarketRateAsset.entries.forEach { asset ->
             val currentVal = latestRates.valueForAsset(asset)
             if (currentVal > BigDecimal.ZERO) {
+                val latestExisting = allEntities
+                    .filter { it.asset == asset.id }
+                    .maxByOrNull { it.dateIso }
+                val targetIso = if (latestExisting != null && latestExisting.dateIso > todayIso) {
+                    latestExisting.dateIso
+                } else {
+                    todayIso
+                }
+                val targetEpoch = parseIsoDateNoonUtc(targetIso) ?: todayNoonEpoch
                 allEntities.add(
                     RateHistoryPointEntity(
                         asset = asset.id,
-                        dateIso = todayIso,
+                        dateIso = targetIso,
                         value = currentVal.setScale(2, RoundingMode.HALF_UP).toPlainString(),
-                        epochMillis = nowMs
+                        epochMillis = targetEpoch
                     )
                 )
             }
         }
 
         if (allEntities.isNotEmpty()) {
+            val deduped = allEntities.associateBy { it.asset to it.dateIso }.values.toList()
             rateHistoryDao.clear()
-            rateHistoryDao.upsertAll(allEntities)
+            rateHistoryDao.upsertAll(deduped)
         }
     }
 
@@ -474,18 +492,25 @@ class RatesRepository(
 
     private fun parseDolarHistoryEntity(
         asset: MarketRateAsset,
-        item: DolarApiHistoricalItem,
-        isoParser: SimpleDateFormat
+        item: DolarApiHistoricalItem
     ): RateHistoryPointEntity? {
         val dateRaw = item.fecha?.take(10) ?: return null
         val value = item.promedio?.takeIf { it > 0.0 } ?: return null
-        val epoch = runCatching { isoParser.parse(dateRaw)?.time }.getOrNull() ?: return null
+        val epoch = parseIsoDateNoonUtc(dateRaw) ?: return null
         return RateHistoryPointEntity(
             asset = asset.id,
             dateIso = dateRaw,
             value = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toPlainString(),
             epochMillis = epoch
         )
+    }
+
+    private fun parseIsoDateNoonUtc(dateIso: String): Long? {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        val midnightUtc = runCatching { parser.parse(dateIso)?.time }.getOrNull() ?: return null
+        return midnightUtc + 12L * 60L * 60L * 1000L
     }
 
     private suspend fun persistRate(rates: ExchangeRates) {
@@ -538,13 +563,16 @@ class RatesRepository(
     private fun RateHistoryPointEntity.toDomain(): RateHistoryPoint? {
         val assetEnum = MarketRateAsset.entries.firstOrNull { it.id == asset } ?: return null
         val bd = value.toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO } ?: return null
-        val labelFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-VE"))
+        val canonicalEpoch = parseIsoDateNoonUtc(dateIso) ?: epochMillis
+        val labelFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-VE")).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
         return RateHistoryPoint(
             asset = assetEnum,
             dateIso = dateIso,
-            dateLabel = labelFmt.format(Date(epochMillis)),
+            dateLabel = labelFmt.format(Date(canonicalEpoch)),
             value = bd,
-            epochMillis = epochMillis
+            epochMillis = canonicalEpoch
         )
     }
 }
