@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_price"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.calculadoravenezuela.kvzrqm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_action" android:value="scan" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="calculate_change"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_change"
+        android:shortcutShortLabel="@string/shortcut_change_short"
+        android:shortcutLongLabel="@string/shortcut_change_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.calculadoravenezuela.kvzrqm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_action" android:value="change" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="convert_usd_bs"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_convert"
+        android:shortcutShortLabel="@string/shortcut_usd_bs_short"
+        android:shortcutLongLabel="@string/shortcut_usd_bs_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.calculadoravenezuela.kvzrqm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_action" android:value="usd_bs" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="open_last_op"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_last"
+        android:shortcutShortLabel="@string/shortcut_last_op_short"
+        android:shortcutLongLabel="@string/shortcut_last_op_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.calculadoravenezuela.kvzrqm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_action" android:value="last_op" />
+        </intent>
+    </shortcut>
+</shortcuts>

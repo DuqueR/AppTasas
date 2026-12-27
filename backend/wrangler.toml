@@ -1,0 +1,12 @@
+name = "calculadora-venezuela-api"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "calculadora_venezuela_db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[triggers]
+# Actualiza tasas en D1 cada 30 minutos dentro de la capa gratuita de Cloudflare Workers
+crons = ["*/30 * * * *"]

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_navy">#FF0B1F33</color>
+    <color name="brand_turquoise">#FF18C6B3</color>
+    <color name="brand_cream">#FFF7F4EE</color>
+    <color name="brand_coral">#FFFF765D</color>
+    <color name="brand_surface_gray">#FFEEF2F3</color>
+    <color name="brand_text_dark">#FF132238</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

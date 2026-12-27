@@ -1,0 +1,79 @@
+<resources>
+    <string name="app_name">Calculadora Venezuela</string>
+    <string name="app_tagline">Rápida. Clara. Sin conexión.</string>
+    <string name="home_headline">Convierte en segundos</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_history">Historial</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Home actions -->
+    <string name="action_scan_price">Escanear precio</string>
+    <string name="action_calculate_change">Calcular vuelto</string>
+    <string name="action_shopping_list">Lista de compra</string>
+    <string name="action_swap_currencies">Intercambiar monedas</string>
+    <string name="action_save_operation">Guardar</string>
+    <string name="action_share_result">Compartir</string>
+    <string name="action_refresh_rate">Actualizar tasa</string>
+    <string name="recent_operations_title">Operaciones recientes</string>
+    <string name="recent_operations_empty_title">Sin operaciones recientes</string>
+    <string name="recent_operations_empty_subtitle">Guarda una conversión, escanea un precio o calcula un vuelto para verlo aquí.</string>
+
+    <!-- Rates -->
+    <string name="rate_mode_manual_badge">Tasa manual</string>
+    <string name="rate_offline_warning">Sin conexión. Usando la última tasa guardada.</string>
+    <string name="rate_api_error_warning">API no disponible. Usando la última tasa guardada.</string>
+
+    <!-- OCR -->
+    <string name="ocr_title">Escanear precio</string>
+    <string name="ocr_guide_message">Alinea el precio dentro del recuadro</string>
+    <string name="ocr_take_photo">Tomar foto</string>
+    <string name="ocr_pick_gallery">Galería</string>
+    <string name="ocr_result_title">Precio detectado</string>
+    <string name="ocr_verify_hint">Verifica el precio antes de convertir</string>
+    <string name="ocr_low_confidence_warning">No estamos seguros del precio detectado. Verifica el valor antes de continuar.</string>
+    <string name="ocr_missing_currency_prompt">No se identificó la moneda. Selecciona una.</string>
+    <string name="ocr_edit_price">Editar precio</string>
+    <string name="ocr_convert_action">Convertir</string>
+    <string name="ocr_error_dark_image">La imagen parece demasiado oscura. Enciende el flash o mejora la iluminación.</string>
+    <string name="ocr_error_unreadable">No se detectó un precio legible. Intenta acercar más la etiqueta o ingresa el valor manualmente.</string>
+    <string name="ocr_camera_denied_title">Permiso de cámara requerido</string>
+    <string name="ocr_camera_denied_body">Solo usamos la cámara localmente para leer etiquetas de precios. Nunca subimos fotos. También puedes elegir una imagen de tu galería.</string>
+
+    <!-- Change calculator -->
+    <string name="change_title">Calcular vuelto</string>
+    <string name="change_total_label">Total de la compra</string>
+    <string name="change_received_label">Monto recibido</string>
+    <string name="change_share_button">Compartir resultado</string>
+
+    <!-- Shopping list -->
+    <string name="shopping_title">Lista de compra</string>
+    <string name="shopping_add_product">Agregar producto</string>
+    <string name="shopping_share_list">Compartir lista</string>
+
+    <!-- History -->
+    <string name="history_title">Historial</string>
+    <string name="history_clear_all">Borrar todo el historial</string>
+    <string name="history_repeat">Repetir</string>
+    <string name="history_delete">Eliminar</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">Ajustes</string>
+    <string name="privacy_title">Política de privacidad</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_scan_short">Escanear precio</string>
+    <string name="shortcut_scan_long">Escanear precio con cámara local</string>
+    <string name="shortcut_change_short">Calcular vuelto</string>
+    <string name="shortcut_change_long">Abrir calculadora de vuelto</string>
+    <string name="shortcut_usd_bs_short">USD a Bs</string>
+    <string name="shortcut_usd_bs_long">Convertir dólares a bolívares</string>
+    <string name="shortcut_last_op_short">Última operación</string>
+    <string name="shortcut_last_op_long">Abrir última operación guardada</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Cambio rápido de divisas con accesos directos a escáner y vuelto.</string>
+    <string name="widget_title">Cambio rápido</string>
+    <string name="widget_config_title">Configurar widget</string>
+</resources>

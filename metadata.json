@@ -1,0 +1,6 @@
+{
+  "name": "Calculadora Venezuela",
+  "description": "Conversor rápido y sin conexión entre bolívares (Bs), dólares (USD), euros (EUR) y pesos colombianos (COP) con escáner OCR local, calculadora de vuelto, lista de compra, widget y accesos rápidos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
