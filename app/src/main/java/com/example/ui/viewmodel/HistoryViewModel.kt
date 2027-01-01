@@ -149,7 +149,7 @@ class HistoryViewModel(
         val rateText = MoneyFormatter.formatNumber(op.rateUsed, prefs.numberFormatStyle, prefs.decimalPlaces)
         val typeTag = if (op.isManualRate) "Tasa manual" else op.rateSourceLabel
         return buildString {
-            appendLine("Calculadora Venezuela")
+            appendLine("Kambio")
             appendLine()
             appendLine(op.summaryText)
             appendLine("Tasa usada: $rateText ($typeTag)")

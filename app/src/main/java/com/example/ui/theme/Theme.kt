@@ -72,7 +72,8 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerLowest = PetrolNightBg,
     surfaceContainerLow = PetrolNightSurface,
     surfaceContainer = PetrolNightElevated,
-    surfaceContainerHigh = Color(0xFF224252),
+    surfaceContainerHigh = DialogSurfaceDark,
+    surfaceContainerHighest = Color(0xFF25485A),
     outline = SubtleBorderDark,
     outlineVariant = SubtleBorderDark,
     error = CoralAccent,
@@ -82,11 +83,11 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    extraSmall = KambioRadius.ControlShape,
+    small = KambioRadius.InputShape,
+    medium = KambioRadius.SubCardShape,
+    large = KambioRadius.CardShape,
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 enum class ThemeMode {
@@ -100,7 +101,7 @@ enum class TextSizePreference(val scaleFactor: Float, val label: String) {
 }
 
 @Composable
-fun CalculadoraVenezuelaTheme(
+fun KambioTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     textSizePreference: TextSizePreference = TextSizePreference.NORMAL,
     content: @Composable () -> Unit

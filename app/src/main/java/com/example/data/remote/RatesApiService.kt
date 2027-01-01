@@ -4,7 +4,6 @@ import android.content.Context
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
@@ -140,9 +139,9 @@ interface RatesApiService {
                 builder.cache(Cache(cacheDir, 5L * 1024L * 1024L))
             }
 
-            val moshi = Moshi.Builder()
-                .addLast(KotlinJsonAdapterFactory())
-                .build()
+            // All response DTOs use KSP-generated Moshi adapters (@JsonClass(generateAdapter = true)),
+            // avoiding Kotlin reflection overhead and keeping R8 release builds small and predictable.
+            val moshi = Moshi.Builder().build()
 
             return Retrofit.Builder()
                 .baseUrl("https://ve.dolarapi.com/")

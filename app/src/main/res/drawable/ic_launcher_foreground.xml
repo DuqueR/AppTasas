@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/app_icon_calc_vzla_1798336925373"
+        android:drawable="@drawable/kambio_app_icon"
         android:gravity="center" />
 </layer-list>

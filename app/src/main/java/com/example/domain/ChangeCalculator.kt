@@ -39,7 +39,8 @@ sealed interface ChangeCalculationResult {
 }
 
 object ChangeCalculator {
-    private val EPSILON = BigDecimal("0.005")
+    private val FIAT_EPSILON = BigDecimal("0.005")
+    private val BTC_EPSILON = BigDecimal("0.0000005")
 
     fun calculate(
         total: BigDecimal,
@@ -54,7 +55,7 @@ object ChangeCalculator {
         if (received < BigDecimal.ZERO) {
             return ChangeCalculationResult.Invalid("El monto recibido no puede ser negativo")
         }
-        if (!rates.isValid()) {
+        if (receivedCurrency != totalCurrency && !rates.isValid()) {
             return ChangeCalculationResult.Invalid("La tasa de cambio no es válida")
         }
 
@@ -69,8 +70,9 @@ object ChangeCalculator {
 
         val difference = receivedInTotalCurrency.subtract(total)
         val absDiff = difference.abs()
+        val epsilon = if (totalCurrency == Currency.BTC) BTC_EPSILON else FIAT_EPSILON
 
-        if (absDiff < EPSILON) {
+        if (absDiff < epsilon) {
             return ChangeCalculationResult.Exact(
                 total = total,
                 totalCurrency = totalCurrency,
@@ -79,7 +81,8 @@ object ChangeCalculator {
             )
         }
 
-        val roundedDiff = absDiff.setScale(2, RoundingMode.HALF_UP)
+        val displayScale = if (totalCurrency == Currency.BTC) 8 else 2
+        val roundedDiff = absDiff.setScale(displayScale, RoundingMode.HALF_UP)
         val diffInVes = CurrencyConverter.convertAmountOrZero(absDiff, totalCurrency, Currency.VES, rates)
             .setScale(2, RoundingMode.HALF_UP)
         val diffInUsd = CurrencyConverter.convertAmountOrZero(absDiff, totalCurrency, Currency.USD, rates)

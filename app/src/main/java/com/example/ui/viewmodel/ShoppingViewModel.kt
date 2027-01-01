@@ -218,6 +218,7 @@ class ShoppingViewModel(
         viewModelScope.launch {
             if (existingId == null) {
                 shoppingRepository.addItem(listId, cleanName, qty, unitPrice, currency)
+                _snackbar.value = "Producto agregado"
             } else {
                 val prev = uiState.value.items.firstOrNull { it.id == existingId }
                 shoppingRepository.updateItem(
@@ -231,6 +232,7 @@ class ShoppingViewModel(
                         isPurchased = prev?.isPurchased ?: false
                     )
                 )
+                _snackbar.value = "Producto actualizado"
             }
         }
         return true
@@ -245,6 +247,7 @@ class ShoppingViewModel(
     fun deleteItem(itemId: Long) {
         viewModelScope.launch {
             shoppingRepository.deleteItem(itemId)
+            _snackbar.value = "Producto eliminado"
         }
     }
 

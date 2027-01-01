@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -86,4 +87,31 @@ interface RateHistoryDao {
 
     @Query("DELETE FROM rate_history_points")
     suspend fun clear()
+
+    @Transaction
+    suspend fun replaceAll(points: List<RateHistoryPointEntity>) {
+        clear()
+        upsertAll(points)
+    }
+}
+
+@Dao
+interface TargetPriceAlertDao {
+    @Query("SELECT * FROM target_price_alerts ORDER BY isActive DESC, createdAtMillis DESC")
+    fun observeAll(): Flow<List<TargetPriceAlertEntity>>
+
+    @Query("SELECT * FROM target_price_alerts WHERE isActive = 1 ORDER BY createdAtMillis DESC")
+    suspend fun getAllActiveOnce(): List<TargetPriceAlertEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: TargetPriceAlertEntity): Long
+
+    @Update
+    suspend fun update(entity: TargetPriceAlertEntity)
+
+    @Query("DELETE FROM target_price_alerts WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM target_price_alerts")
+    suspend fun deleteAll()
 }

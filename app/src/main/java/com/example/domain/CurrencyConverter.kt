@@ -25,8 +25,16 @@ object CurrencyConverter {
         Currency.VES -> BigDecimal.ONE
         Currency.USD -> rates.usdToVes
         Currency.USDT -> rates.usdtToVes
-        Currency.EUR -> rates.usdToVes.divide(rates.usdToEur, INTERNAL_SCALE, RoundingMode.HALF_UP)
-        Currency.COP -> rates.usdToVes.divide(rates.usdToCop, INTERNAL_SCALE, RoundingMode.HALF_UP)
+        Currency.EUR -> if (rates.usdToEur > BigDecimal.ZERO) {
+            rates.usdToVes.divide(rates.usdToEur, INTERNAL_SCALE, RoundingMode.HALF_UP)
+        } else {
+            BigDecimal.ZERO
+        }
+        Currency.COP -> if (rates.usdToCop > BigDecimal.ZERO) {
+            rates.usdToVes.divide(rates.usdToCop, INTERNAL_SCALE, RoundingMode.HALF_UP)
+        } else {
+            BigDecimal.ZERO
+        }
         Currency.BTC -> rates.btcToUsd.multiply(rates.usdToVes)
     }
 
@@ -39,11 +47,11 @@ object CurrencyConverter {
         if (amount < BigDecimal.ZERO) {
             return ConversionResult.Failure("El monto debe ser mayor o igual a cero")
         }
-        if (!rates.isValid()) {
-            return ConversionResult.Failure("Tasa de cambio inválida")
-        }
         if (from == to) {
             return ConversionResult.Success(amount = amount, unitRate = BigDecimal.ONE)
+        }
+        if (!rates.isValid()) {
+            return ConversionResult.Failure("Tasa de cambio inválida")
         }
 
         val fromInVes = vesPerUnit(from, rates)
@@ -72,8 +80,8 @@ object CurrencyConverter {
     }
 
     fun unitRate(from: Currency, to: Currency, rates: ExchangeRates): BigDecimal {
-        if (!rates.isValid()) return BigDecimal.ZERO
         if (from == to) return BigDecimal.ONE
+        if (!rates.isValid()) return BigDecimal.ZERO
         val fromInVes = vesPerUnit(from, rates)
         val toInVes = vesPerUnit(to, rates)
         if (fromInVes <= BigDecimal.ZERO || toInVes <= BigDecimal.ZERO) return BigDecimal.ZERO

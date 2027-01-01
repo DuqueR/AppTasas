@@ -5,8 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_light"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="6dp">
 
+    <!-- Editorial Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,96 +17,198 @@
 
         <TextView
             android:id="@+id/widget_medium_title"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="@string/widget_title"
-            android:textColor="#54667A"
-            android:textSize="12sp"
+            android:text="Kam"
+            android:textColor="#173B47"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widget_medium_refresh"
+            android:id="@+id/widget_medium_title_bio"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_btn_secondary_light"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="Actualizar"
-            android:textColor="#0B1F33"
-            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="bio"
+            android:textColor="#F5A64B"
+            android:textSize="13sp"
             android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/widget_medium_dot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginStart="7dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_live" />
+
+        <TextView
+            android:id="@+id/widget_medium_freshness"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Ahora"
+            android:textColor="#617882"
+            android:textSize="11sp" />
+
+        <FrameLayout
+            android:id="@+id/widget_medium_refresh"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="@drawable/widget_btn_secondary_light"
+            android:contentDescription="@string/action_refresh_rate">
+
+            <ImageView
+                android:id="@+id/widget_medium_refresh_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_refresh" />
+
+            <ProgressBar
+                android:id="@+id/widget_medium_refresh_progress"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateTint="#F5A64B"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_medium_conversion"
+    <!-- Signature Deep Petrol Hero Conversion Card -->
+    <LinearLayout
+        android:id="@+id/widget_medium_hero_card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="25 USD → 11.405 Bs"
-        android:textColor="#0B1F33"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_hero_petrol"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp">
 
-    <TextView
-        android:id="@+id/widget_medium_rate_meta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="1 USD = 456,20 Bs · Guardada"
-        android:textColor="#54667A"
-        android:textSize="11sp" />
+        <TextView
+            android:id="@+id/widget_medium_conversion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="1 USD → 950,65 Bs"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
+        <TextView
+            android:id="@+id/widget_medium_rate_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="1 USD = 950,65 Bs · BCV Oficial"
+            android:textColor="#BBD0D7"
+            android:textSize="10.5sp" />
+    </LinearLayout>
+
+    <!-- Interactive Quick-Amount Chips (1 · 10 · 20 · 50) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="5dp"
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/widget_btn_scan"
+            android:id="@+id/widget_chip_1"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:background="@drawable/widget_btn_primary"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Escanear"
-            android:textColor="#0B1F33"
+            android:minHeight="26dp"
+            android:paddingVertical="4dp"
+            android:text="1"
+            android:textColor="#0E252E"
             android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widget_btn_change"
+            android:id="@+id/widget_chip_10"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_secondary_light"
+            android:background="@drawable/widget_chip_light"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Vuelto"
-            android:textColor="#132238"
+            android:minHeight="26dp"
+            android:paddingVertical="4dp"
+            android:text="10"
+            android:textColor="#173B47"
             android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widget_btn_open"
+            android:id="@+id/widget_chip_20"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_secondary_light"
+            android:background="@drawable/widget_chip_light"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Abrir app"
-            android:textColor="#132238"
+            android:minHeight="26dp"
+            android:paddingVertical="4dp"
+            android:text="20"
+            android:textColor="#173B47"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_chip_50"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_chip_light"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minHeight="26dp"
+            android:paddingVertical="4dp"
+            android:text="50"
+            android:textColor="#173B47"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>

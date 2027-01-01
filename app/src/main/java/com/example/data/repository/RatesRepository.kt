@@ -30,9 +30,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.net.InetAddress
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,7 +52,7 @@ class RatesRepository(
     private val rateHistoryDao: RateHistoryDao,
     private val preferencesRepository: UserPreferencesRepository,
     private val apiService: RatesApiService,
-    private val onRatesUpdated: () -> Unit = {}
+    private val onRatesUpdated: (triggerAlertEvaluation: Boolean) -> Unit = {}
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -64,6 +66,7 @@ class RatesRepository(
 
     // Client-side TTL + random jitter to avoid thundering herd at multi-million user scale
     private val autoRefreshTtlMs: Long = 15L * 60L * 1000L + Random.nextLong(0L, 120_000L)
+    @Volatile
     private var lastManualRefreshAtMs: Long = 0L
 
     val activeRates: StateFlow<ExchangeRates> = combine(
@@ -161,32 +164,35 @@ class RatesRepository(
 
     /**
      * Fetches real rates from the configured Edge CDN (Cloudflare Pages / Worker) or public APIs.
+     * Uses an atomic compareAndSet lock so concurrent foreground/widget/worker callers never overlap.
      * When [force] is false, skips unnecessary network hits if real cached data is fresher than TTL+jitter.
      */
-    suspend fun refreshRates(force: Boolean = true): RateRefreshResult = withContext(Dispatchers.IO) {
-        if (_isRefreshing.value) {
+    suspend fun refreshRates(
+        force: Boolean = true,
+        triggerAlertEvaluation: Boolean = true
+    ): RateRefreshResult = withContext(Dispatchers.IO) {
+        if (!_isRefreshing.compareAndSet(false, true)) {
             return@withContext RateRefreshResult(false, "Actualización en curso")
         }
 
-        val now = System.currentTimeMillis()
-        val cached = cachedRateDao.getLatestOnce()?.toDomain()
-
-        if (!force && cached != null && cached.hasRealRates) {
-            val ageMs = now - cached.updatedAtEpochMillis
-            if (ageMs in 0..autoRefreshTtlMs) {
-                if (rateHistoryDao.countAll() < 5 && isNetworkAvailable()) {
-                    scope.launch { runCatching { syncHistoricalSeries(cached) } }
-                }
-                return@withContext RateRefreshResult(true, "Tasas al día")
-            }
-        }
-
-        if (force && (now - lastManualRefreshAtMs) < 8_000L && cached != null && cached.hasRealRates) {
-            return@withContext RateRefreshResult(true, "Tasas recién actualizadas")
-        }
-
-        _isRefreshing.value = true
         try {
+            val now = System.currentTimeMillis()
+            val cached = cachedRateDao.getLatestOnce()?.toDomain()
+
+            if (!force && cached != null && cached.hasRealRates) {
+                val ageMs = now - cached.updatedAtEpochMillis
+                if (ageMs in 0..autoRefreshTtlMs) {
+                    if (rateHistoryDao.countAll() < 5 && isNetworkAvailable()) {
+                        scope.launch { runCatching { syncHistoricalSeries(cached) } }
+                    }
+                    return@withContext RateRefreshResult(true, "Tasas al día")
+                }
+            }
+
+            if (force && triggerAlertEvaluation && (now - lastManualRefreshAtMs) < 8_000L && cached != null && cached.hasRealRates) {
+                return@withContext RateRefreshResult(true, "Tasas recién actualizadas")
+            }
+
             if (!isNetworkAvailable()) {
                 _lastFetchWasOffline.value = true
                 val msg = if (cached != null && cached.hasRealRates) {
@@ -202,9 +208,9 @@ class RatesRepository(
             val prefs = preferencesRepository.getSnapshot()
             val cdnBaseUrl = prefs.cloudflareApiUrl.trim().trimEnd('/')
 
-            // 1. Prefer free Edge CDN / Cloudflare endpoint if configured (scales to 30M+ users)
+            // 1. Prefer free Edge CDN / Cloudflare endpoint if configured and validated
             var updatedRates: ExchangeRates? = null
-            if (cdnBaseUrl.startsWith("http://") || cdnBaseUrl.startsWith("https://")) {
+            if (isValidRemoteEndpointUrl(cdnBaseUrl)) {
                 updatedRates = runCatching { fetchFromEdgeCdn(cdnBaseUrl) }.getOrNull()
             }
 
@@ -220,7 +226,7 @@ class RatesRepository(
                 }
                 _lastFetchWasOffline.value = false
                 _networkWarning.value = null
-                onRatesUpdated()
+                onRatesUpdated(triggerAlertEvaluation)
                 return@withContext RateRefreshResult(true, "Tasas actualizadas (${updatedRates.sourceName})")
             }
 
@@ -252,12 +258,12 @@ class RatesRepository(
             usdtToVes = usdtRate?.takeIf { it > BigDecimal.ZERO } ?: bcvRate
         )
         preferencesRepository.setRateMode(RateMode.MANUAL)
-        onRatesUpdated()
+        onRatesUpdated(false)
     }
 
     suspend fun checkCloudflareHealth(baseUrl: String): Boolean = withContext(Dispatchers.IO) {
         val clean = baseUrl.trim().trimEnd('/')
-        if (!clean.startsWith("http://") && !clean.startsWith("https://")) return@withContext false
+        if (!isValidRemoteEndpointUrl(clean)) return@withContext false
         runCatching {
             val health = apiService.getCloudflareHealth("$clean/health")
             health.status.equals("ok", ignoreCase = true)
@@ -328,8 +334,8 @@ class RatesRepository(
         latestRates: ExchangeRates,
         cdnBaseUrl: String = ""
     ) = coroutineScope {
-        // 1. Try unified Edge CDN /history endpoint first if configured (1 cached request for all 4 assets!)
-        if (cdnBaseUrl.startsWith("http://") || cdnBaseUrl.startsWith("https://")) {
+        // 1. Try unified Edge CDN /history endpoint first if configured and validated
+        if (isValidRemoteEndpointUrl(cdnBaseUrl)) {
             val historyUrl = if (cdnBaseUrl.endsWith(".json")) {
                 cdnBaseUrl.replace("rates.json", "history.json")
             } else {
@@ -357,8 +363,7 @@ class RatesRepository(
                 }
                 if (cdnEntities.isNotEmpty()) {
                     val deduped = cdnEntities.associateBy { it.asset to it.dateIso }.values.toList()
-                    rateHistoryDao.clear()
-                    rateHistoryDao.upsertAll(deduped)
+                    rateHistoryDao.replaceAll(deduped)
                     return@coroutineScope
                 }
             }
@@ -412,9 +417,7 @@ class RatesRepository(
         }
 
         // Parse real Bitcoin daily klines from Binance public API
-        val utcIsoFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
+        val utcIsoFormatter = utcIsoDateFormat.get()!!
         val btcJson = btcKlinesDeferred.await()
         if (!btcJson.isNullOrBlank()) {
             runCatching {
@@ -440,7 +443,7 @@ class RatesRepository(
         }
 
         // Append today's verified real live point ONLY when it doesn't invert a newer official BCV value date
-        val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val todayIso = localIsoDateFormat.get()!!.format(Date())
         val todayNoonEpoch = parseIsoDateNoonUtc(todayIso) ?: System.currentTimeMillis()
         MarketRateAsset.entries.forEach { asset ->
             val currentVal = latestRates.valueForAsset(asset)
@@ -467,8 +470,7 @@ class RatesRepository(
 
         if (allEntities.isNotEmpty()) {
             val deduped = allEntities.associateBy { it.asset to it.dateIso }.values.toList()
-            rateHistoryDao.clear()
-            rateHistoryDao.upsertAll(deduped)
+            rateHistoryDao.replaceAll(deduped)
         }
     }
 
@@ -506,9 +508,7 @@ class RatesRepository(
     }
 
     private fun parseIsoDateNoonUtc(dateIso: String): Long? {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
+        val parser = utcIsoDateFormat.get()!!
         val midnightUtc = runCatching { parser.parse(dateIso)?.time }.getOrNull() ?: return null
         return midnightUtc + 12L * 60L * 60L * 1000L
     }
@@ -564,9 +564,7 @@ class RatesRepository(
         val assetEnum = MarketRateAsset.entries.firstOrNull { it.id == asset } ?: return null
         val bd = value.toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO } ?: return null
         val canonicalEpoch = parseIsoDateNoonUtc(dateIso) ?: epochMillis
-        val labelFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-VE")).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
+        val labelFmt = utcShortLabelFormat.get()!!
         return RateHistoryPoint(
             asset = assetEnum,
             dateIso = dateIso,
@@ -574,5 +572,57 @@ class RatesRepository(
             value = bd,
             epochMillis = canonicalEpoch
         )
+    }
+
+    companion object {
+        private val utcIsoDateFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+                isLenient = false
+            }
+        }
+
+        private val localIsoDateFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                isLenient = false
+            }
+        }
+
+        private val utcShortLabelFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial {
+            SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-VE")).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+        }
+
+        /**
+         * Validates that a custom Edge CDN / remote rates base URL is strictly HTTPS,
+         * carries no embedded credentials, and targets a public domain rather than local/private hosts.
+         */
+        fun isValidRemoteEndpointUrl(rawUrl: String): Boolean {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty() || !trimmed.startsWith("https://", ignoreCase = true)) return false
+            val parsed = trimmed.toHttpUrlOrNull() ?: return false
+            if (!parsed.isHttps) return false
+            if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
+            val host = parsed.host.lowercase(Locale.US)
+            if (host.isBlank() || !host.contains('.')) return false
+            if (host == "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return false
+            if (isPrivateOrLoopbackIpLiteral(host)) return false
+            return true
+        }
+
+        private fun isPrivateOrLoopbackIpLiteral(host: String): Boolean {
+            val cleanHost = host.removePrefix("[").removeSuffix("]")
+            val isIpLiteral = cleanHost.all { it.isDigit() || it == '.' } || cleanHost.contains(':')
+            if (!isIpLiteral) return false
+            return runCatching {
+                val addr = InetAddress.getByName(cleanHost)
+                addr.isAnyLocalAddress ||
+                    addr.isLoopbackAddress ||
+                    addr.isLinkLocalAddress ||
+                    addr.isSiteLocalAddress ||
+                    addr.isMulticastAddress
+            }.getOrDefault(true)
+        }
     }
 }

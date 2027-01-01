@@ -226,7 +226,7 @@ class DomainCalculationUnitTest {
             style = NumberFormatStyle.VENEZUELAN,
             decimals = 2
         )
-        assertTrue(text.contains("Calculadora Venezuela"))
+        assertTrue(text.contains("Kambio"))
         assertTrue(text.contains("Total: 8,50 USD"))
         assertTrue(text.contains("Recibido: 10,00 USD"))
         assertTrue(text.contains("Vuelto: 1,50 USD"))
@@ -333,5 +333,48 @@ class DomainCalculationUnitTest {
         assertEquals(2, multiSnapshot.size)
         assertTrue(multiSnapshot.any { it.asset == com.example.domain.model.MarketRateAsset.BCV && it.isUp })
         assertTrue(multiSnapshot.any { it.asset == com.example.domain.model.MarketRateAsset.USDT && !it.isUp })
+    }
+
+    @Test
+    fun `rate change detector never emits 0_0 percent noise alerts on high VES rates`() {
+        val baseline = RateAlertBaseline(
+            bcv = BigDecimal("950.65"),
+            usdt = BigDecimal("1109.95"),
+            eur = BigDecimal("1008.00"),
+            btc = BigDecimal("95200")
+        )
+        // Tiny 0.01–0.40 Bs wobbles (< 0.05% -> rounds to 0,0%) MUST be completely ignored
+        val tinyNoise = sampleRates.copy(
+            usdToVes = BigDecimal("950.66"),     // +0.01 Bs = +0.001% -> 0,0%
+            usdtToVes = BigDecimal("1110.20"),   // +0.25 Bs = +0.02% -> 0,0%
+            usdToEur = BigDecimal("0.9431"),     // EUR ~1008.01 Bs -> 0,0%
+            btcToUsd = BigDecimal("95250.00")    // +0.05% (< 0.50% BTC threshold)
+        )
+        assertTrue(RateChangeDetector.detectChanges(baseline, tinyNoise).isEmpty())
+
+        // Push payload with 0.0% variation must also be suppressed
+        val zeroPush = RateChangeDetector.parsePushPayload(
+            data = mapOf("asset" to "BCV", "rate" to "950.66", "previous" to "950.65"),
+            baseline = baseline
+        )
+        assertTrue(zeroPush.isEmpty())
+
+        // Real visible non-zero variation (+0.06% -> displays as +0,1%) MUST notify
+        val realMove = sampleRates.copy(
+            usdToVes = BigDecimal("951.25"),     // +0.60 Bs = +0.06% -> +0,1%
+            usdtToVes = BigDecimal("1108.50"),   // -1.45 Bs = -0.13% -> -0,1%
+            usdToEur = BigDecimal("0.9437"),
+            btcToUsd = BigDecimal("95200.00")
+        )
+        val detected = RateChangeDetector.detectChanges(
+            baseline = baseline,
+            current = realMove,
+            enabledAssets = setOf(
+                com.example.domain.model.MarketRateAsset.BCV,
+                com.example.domain.model.MarketRateAsset.USDT
+            )
+        )
+        assertEquals(2, detected.size)
+        assertTrue(detected.all { it.deltaPercent.abs().setScale(1, java.math.RoundingMode.HALF_UP) > BigDecimal.ZERO })
     }
 }

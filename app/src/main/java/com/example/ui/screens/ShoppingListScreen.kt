@@ -12,25 +12,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Wallet
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,11 +41,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -67,12 +66,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.repository.ShoppingItemModel
 import com.example.domain.MoneyFormatter
+import com.example.domain.ParseAmountResult
 import com.example.domain.model.Currency
+import com.example.ui.components.AppElevatedDialog
+import com.example.ui.components.AppElevatedSnackbarHost
 import com.example.ui.components.CurrencySelectorPill
 import com.example.ui.components.ShareHelper
+import com.example.ui.theme.ApricotAccent
+import com.example.ui.theme.ApricotBright
 import com.example.ui.theme.CoralAccent
 import com.example.ui.theme.JetBrainsMonoFamily
-import com.example.ui.theme.TurquoisePrimary
+import com.example.ui.theme.KambioRadius
+import com.example.ui.theme.KambioSpacing
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalKambioAdaptive
+import com.example.ui.theme.PetrolDarker
+import com.example.ui.theme.PetrolDeep
+import com.example.ui.theme.PureWhite
 import com.example.ui.viewmodel.ShoppingUiState
 import java.math.BigDecimal
 
@@ -84,6 +94,7 @@ fun ShoppingListScreen(
     onSelectList: (Long) -> Unit,
     onCreateList: (String, String, Currency) -> Unit,
     onUpdateBudget: (String, String, Currency) -> Unit,
+    onDeleteList: () -> Unit = {},
     onSaveItem: (Long?, String, String, String, Currency) -> Boolean,
     onTogglePurchased: (ShoppingItemModel) -> Unit,
     onDeleteItem: (Long) -> Unit,
@@ -91,6 +102,7 @@ fun ShoppingListScreen(
     onClearSnackbar: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val snackbarHostState = remember { SnackbarHostState() }
     val style = state.preferences.numberFormatStyle
     val decimals = state.preferences.decimalPlaces
@@ -99,6 +111,7 @@ fun ShoppingListScreen(
     var editingItem by remember { mutableStateOf<ShoppingItemModel?>(null) }
     var showBudgetDialog by remember { mutableStateOf(false) }
     var showNewListDialog by remember { mutableStateOf(false) }
+    var showDeleteListDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbarMessage) {
         val msg = state.snackbarMessage
@@ -109,7 +122,7 @@ fun ShoppingListScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AppElevatedSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -136,8 +149,27 @@ fun ShoppingListScreen(
                     ) {
                         Icon(Icons.Default.Wallet, contentDescription = "Configurar presupuesto")
                     }
+                    if (state.lists.size > 1 && state.activeList != null) {
+                        IconButton(
+                            onClick = { showDeleteListDialog = true },
+                            modifier = Modifier.testTag("shopping_delete_list_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Eliminar lista actual",
+                                tint = CoralAccent
+                            )
+                        }
+                    }
                     IconButton(
-                        onClick = { ShareHelper.shareText(context, onBuildShareText(), "Compartir lista de compra") },
+                        onClick = {
+                            ShareHelper.shareText(
+                                context = context,
+                                text = onBuildShareText(),
+                                chooserTitle = "Compartir lista de compra",
+                                darkTheme = isDark
+                            )
+                        },
                         modifier = Modifier.testTag("shopping_share_button")
                     ) {
                         Icon(Icons.Default.Share, contentDescription = "Compartir lista")
@@ -154,32 +186,40 @@ fun ShoppingListScreen(
                     editingItem = null
                     showItemDialog = true
                 },
+                shape = CircleShape,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Agregar producto") },
-                containerColor = TurquoisePrimary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                text = { Text("Agregar producto", fontWeight = FontWeight.Bold) },
+                containerColor = ApricotAccent,
+                contentColor = PureWhite,
                 modifier = Modifier.testTag("shopping_add_item_fab")
             )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
+        val adaptive = LocalKambioAdaptive.current
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 600.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .widthIn(max = adaptive.maxSingleColumnWidth),
+                contentPadding = PaddingValues(
+                    start = adaptive.horizontalPadding,
+                    end = adaptive.horizontalPadding,
+                    top = KambioSpacing.ScreenTop,
+                    bottom = KambioSpacing.BottomWithFab
+                ),
+                verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
             ) {
                 // List selector row
                 item {
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(KambioSpacing.CompactGap),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(state.lists, key = { it.id }) { list ->
@@ -203,23 +243,29 @@ fun ShoppingListScreen(
                     }
                 }
 
-                // Budget & Totals Card
+                // Budget & Totals Card (Signature Deep Petrol Teal gradient)
                 item {
                     val activeList = state.activeList
                     val budget = activeList?.budgetAmount
                     val budgetCurrency = activeList?.budgetCurrency ?: Currency.USD
+                    val heroGradient = Brush.linearGradient(listOf(PetrolDeep, Color(0xFF16404E), PetrolDarker))
+                    val purchasedCount = remember(state.items) { state.items.count { it.isPurchased } }
 
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 3.dp,
+                        shape = KambioRadius.CardShape,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        shadowElevation = 4.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("shopping_summary_card")
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(heroGradient)
+                                .padding(KambioSpacing.HeroCardPadding),
+                            verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -229,46 +275,81 @@ fun ShoppingListScreen(
                                 Text(
                                     text = activeList?.name ?: "Lista de compra",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PureWhite.copy(alpha = 0.9f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 if (budget != null && budget > BigDecimal.ZERO) {
                                     Text(
                                         text = "Presupuesto: ${MoneyFormatter.formatWithCurrency(budget, budgetCurrency, style, decimals)}",
                                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
-                                        color = TurquoisePrimary
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ApricotBright
                                     )
                                 }
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(KambioSpacing.Micro)) {
                                 Text(
                                     text = "Total estimado",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
+                                    color = PureWhite.copy(alpha = 0.74f)
                                 )
                                 Text(
                                     text = MoneyFormatter.formatWithCurrency(state.totalUsd, Currency.USD, style, decimals),
                                     style = MaterialTheme.typography.displaySmall.copy(fontFamily = JetBrainsMonoFamily),
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = PureWhite
                                 )
                                 Text(
                                     text = MoneyFormatter.formatWithCurrency(state.totalVes, Currency.VES, style, decimals),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
-                                    color = TurquoisePrimary
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ApricotBright
                                 )
+                            }
+
+                            if (state.items.isNotEmpty()) {
+                                Surface(
+                                    shape = KambioRadius.InputShape,
+                                    color = PureWhite.copy(alpha = 0.10f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(KambioSpacing.CompactGap),
+                                        modifier = Modifier.padding(horizontal = KambioSpacing.Medium, vertical = KambioSpacing.Small)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF56E2B3),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "En carrito: $purchasedCount/${state.items.size} · ${
+                                                MoneyFormatter.formatWithCurrency(state.purchasedUsd, Currency.USD, style, decimals)
+                                            }",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = PureWhite.copy(alpha = 0.92f)
+                                        )
+                                    }
+                                }
                             }
 
                             val remaining = state.remainingBudgetInListCurrency
                             if (remaining != null) {
                                 LinearProgressIndicator(
                                     progress = { state.budgetProgress },
-                                    color = if (state.isOverBudget) CoralAccent else TurquoisePrimary,
-                                    trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+                                    color = if (state.isOverBudget) CoralAccent else ApricotAccent,
+                                    trackColor = PureWhite.copy(alpha = 0.22f),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .clip(CircleShape)
                                 )
                                 val statusLabel = if (state.isOverBudget) {
                                     "Excedido por: ${MoneyFormatter.formatWithCurrency(remaining.abs(), budgetCurrency, style, decimals)}"
@@ -279,7 +360,7 @@ fun ShoppingListScreen(
                                     text = statusLabel,
                                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFamily),
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (state.isOverBudget) CoralAccent else TurquoisePrimary
+                                    color = if (state.isOverBudget) Color(0xFFFF9080) else Color(0xFF56E2B3)
                                 )
                             }
                         }
@@ -290,27 +371,27 @@ fun ShoppingListScreen(
                 if (state.items.isEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = KambioRadius.CardShape,
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(24.dp)
+                                verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap),
+                                modifier = Modifier.padding(KambioSpacing.EmptyStatePadding)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(52.dp)
+                                        .size(56.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .background(ApricotAccent.copy(alpha = if (isDark) 0.20f else 0.14f))
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ShoppingBag,
                                         contentDescription = null,
-                                        tint = TurquoisePrimary
+                                        tint = if (isDark) ApricotBright else PetrolDeep
                                     )
                                 }
                                 Text(
@@ -323,6 +404,33 @@ fun ShoppingListScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        }
+                    }
+                } else if (adaptive.isExpanded) {
+                    val rows = state.items.chunked(2)
+                    items(rows, key = { row -> row.joinToString("_") { it.id.toString() } }) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                        ) {
+                            rowItems.forEach { item ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    ShoppingItemCard(
+                                        item = item,
+                                        style = style,
+                                        decimals = decimals,
+                                        onToggle = { onTogglePurchased(item) },
+                                        onEdit = {
+                                            editingItem = item
+                                            showItemDialog = true
+                                        },
+                                        onDelete = { onDeleteItem(item.id) }
+                                    )
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -390,6 +498,29 @@ fun ShoppingListScreen(
             }
         )
     }
+
+    if (showDeleteListDialog && state.activeList != null) {
+        AppElevatedDialog(
+            title = "¿Eliminar esta lista?",
+            subtitle = "Se eliminará \"${state.activeList.name}\" junto con todos sus productos.",
+            headerIcon = Icons.Default.DeleteOutline,
+            headerAccent = CoralAccent,
+            confirmText = "Eliminar",
+            isDestructiveConfirm = true,
+            confirmTestTag = "shopping_delete_list_confirm",
+            onDismiss = { showDeleteListDialog = false },
+            onConfirm = {
+                onDeleteList()
+                showDeleteListDialog = false
+            }
+        ) {
+            Text(
+                text = "Esta acción no se puede deshacer.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
@@ -401,26 +532,31 @@ private fun ShoppingItemCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     val qtyText = MoneyFormatter.formatNumber(item.quantity, style, 2, stripTrailingZerosIfWhole = true)
     val unitPriceText = MoneyFormatter.formatWithCurrency(item.unitPrice, item.currency, style, decimals)
     val subtotalText = MoneyFormatter.formatWithCurrency(item.subtotal, item.currency, style, decimals)
+    val accentColor = if (isDark) ApricotBright else PetrolDeep
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = KambioRadius.SubCardShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("shopping_item_${item.id}")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+            modifier = Modifier.padding(KambioSpacing.Small)
         ) {
             Checkbox(
                 checked = item.isPurchased,
                 onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(checkedColor = TurquoisePrimary)
+                colors = CheckboxDefaults.colors(
+                    checkedColor = ApricotAccent,
+                    checkmarkColor = PureWhite
+                )
             )
             Column(
                 modifier = Modifier
@@ -446,7 +582,7 @@ private fun ShoppingItemCard(
                 text = subtotalText,
                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFamily),
                 fontWeight = FontWeight.Bold,
-                color = if (item.isPurchased) MaterialTheme.colorScheme.onSurfaceVariant else TurquoisePrimary
+                color = if (item.isPurchased) MaterialTheme.colorScheme.onSurfaceVariant else accentColor
             )
             IconButton(onClick = onEdit) {
                 Icon(
@@ -475,84 +611,111 @@ private fun ShoppingItemEditorDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String, String, Currency) -> Unit
 ) {
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var quantity by remember {
+    var name by remember(existing?.id) { mutableStateOf(existing?.name ?: "") }
+    var quantity by remember(existing?.id) {
         mutableStateOf(
             existing?.let { MoneyFormatter.formatEditableInput(it.quantity, style, 2) } ?: "1"
         )
     }
-    var price by remember {
+    var price by remember(existing?.id) {
         mutableStateOf(
             existing?.let { MoneyFormatter.formatEditableInput(it.unitPrice, style, 2) } ?: ""
         )
     }
-    var currency by remember { mutableStateOf(existing?.currency ?: Currency.USD) }
+    var currency by remember(existing?.id) { mutableStateOf(existing?.currency ?: Currency.USD) }
+    var errorText by remember(existing?.id) { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Agregar producto" else "Editar producto") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Producto") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("shopping_item_name_input")
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = quantity,
-                        onValueChange = { quantity = it },
-                        label = { Text("Cantidad") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier
-                            .weight(0.8f)
-                            .testTag("shopping_item_qty_input")
-                    )
-                    OutlinedTextField(
-                        value = price,
-                        onValueChange = { price = it },
-                        label = { Text("Precio unitario") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .testTag("shopping_item_price_input")
-                    )
+    AppElevatedDialog(
+        title = if (existing == null) "Agregar producto" else "Editar producto",
+        subtitle = "Calcula el total automáticamente en USD y bolívares",
+        headerIcon = Icons.Default.ShoppingBag,
+        headerAccent = ApricotAccent,
+        confirmText = "Guardar",
+        confirmTestTag = "shopping_item_save_confirm",
+        onDismiss = onDismiss,
+        onConfirm = {
+            val cleanName = name.trim()
+            val qtyParsed = (MoneyFormatter.parseAmount(quantity.ifBlank { "1" }, style) as? ParseAmountResult.Valid)
+                ?.value?.takeIf { it > BigDecimal.ZERO }
+            val priceParsed = (MoneyFormatter.parseAmount(price, style) as? ParseAmountResult.Valid)
+                ?.value?.takeIf { it > BigDecimal.ZERO }
+
+            when {
+                cleanName.isEmpty() -> errorText = "Escribe el nombre del producto."
+                qtyParsed == null -> errorText = "Ingresa una cantidad mayor que cero."
+                priceParsed == null -> errorText = "Ingresa un precio unitario válido."
+                else -> {
+                    errorText = null
+                    onConfirm(cleanName, quantity, price, currency)
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Moneda", style = MaterialTheme.typography.labelLarge)
-                    CurrencySelectorPill(
-                        selected = currency,
-                        currencies = currencies,
-                        onSelect = { currency = it },
-                        testTag = "shopping_item_currency_selector"
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name, quantity, price, currency) },
-                modifier = Modifier.testTag("shopping_item_save_confirm")
-            ) {
-                Text("Guardar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
             }
         }
-    )
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                errorText = null
+            },
+            label = { Text("Producto") },
+            singleLine = true,
+            shape = KambioRadius.InputShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("shopping_item_name_input")
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)) {
+            OutlinedTextField(
+                value = quantity,
+                onValueChange = {
+                    quantity = it
+                    errorText = null
+                },
+                label = { Text("Cantidad") },
+                singleLine = true,
+                shape = KambioRadius.InputShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier
+                    .weight(0.8f)
+                    .testTag("shopping_item_qty_input")
+            )
+            OutlinedTextField(
+                value = price,
+                onValueChange = {
+                    price = it
+                    errorText = null
+                },
+                label = { Text("Precio unitario") },
+                singleLine = true,
+                shape = KambioRadius.InputShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier
+                    .weight(1.2f)
+                    .testTag("shopping_item_price_input")
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Moneda", style = MaterialTheme.typography.labelLarge)
+            CurrencySelectorPill(
+                selected = currency,
+                currencies = currencies,
+                onSelect = { currency = it },
+                testTag = "shopping_item_currency_selector"
+            )
+        }
+        errorText?.let { err ->
+            Text(
+                text = err,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = CoralAccent
+            )
+        }
+    }
 }
 
 @Composable
@@ -565,56 +728,50 @@ private fun ListMetadataDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String, Currency) -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var budget by remember { mutableStateOf(initialBudget) }
-    var currency by remember { mutableStateOf(initialCurrency) }
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var budget by remember(initialBudget) { mutableStateOf(initialBudget) }
+    var currency by remember(initialCurrency) { mutableStateOf(initialCurrency) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nombre de la lista") },
-                    placeholder = { Text("Ej. Supermercado semanal") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = budget,
-                    onValueChange = { budget = it },
-                    label = { Text("Presupuesto (opcional)") },
-                    placeholder = { Text("50,00") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Moneda presupuesto", style = MaterialTheme.typography.labelLarge)
-                    CurrencySelectorPill(
-                        selected = currency,
-                        currencies = currencies,
-                        onSelect = { currency = it },
-                        testTag = "shopping_budget_currency_selector"
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name, budget, currency) }) {
-                Text("Guardar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
+    AppElevatedDialog(
+        title = title,
+        subtitle = "Define un nombre y presupuesto opcional para controlar tus gastos",
+        headerIcon = Icons.Default.Wallet,
+        headerAccent = ApricotAccent,
+        confirmText = "Guardar",
+        onDismiss = onDismiss,
+        onConfirm = { onConfirm(name, budget, currency) }
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Nombre de la lista") },
+            placeholder = { Text("Ej. Supermercado semanal") },
+            singleLine = true,
+            shape = KambioRadius.InputShape,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = budget,
+            onValueChange = { budget = it },
+            label = { Text("Presupuesto (opcional)") },
+            placeholder = { Text("50,00") },
+            singleLine = true,
+            shape = KambioRadius.InputShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Moneda presupuesto", style = MaterialTheme.typography.labelLarge)
+            CurrencySelectorPill(
+                selected = currency,
+                currencies = currencies,
+                onSelect = { currency = it },
+                testTag = "shopping_budget_currency_selector"
+            )
         }
-    )
+    }
 }

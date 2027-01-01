@@ -42,9 +42,9 @@ class ChangeViewModel(
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
-    private val _totalInput = MutableStateFlow("8,50")
+    private val _totalInput = MutableStateFlow("")
     private val _totalCurrency = MutableStateFlow(Currency.USD)
-    private val _receivedInput = MutableStateFlow("10,00")
+    private val _receivedInput = MutableStateFlow("")
     private val _receivedCurrency = MutableStateFlow(Currency.USD)
     private val _showInVes = MutableStateFlow(true)
     private val _snackbar = MutableStateFlow<String?>(null)

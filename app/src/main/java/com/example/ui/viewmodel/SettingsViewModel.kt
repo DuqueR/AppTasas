@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,9 @@ import com.example.domain.model.NumberFormatStyle
 import com.example.domain.model.RateMode
 import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemeMode
+import com.example.widget.KambioWidgetType
+import com.example.widget.WidgetPinResult
+import com.example.widget.WidgetSyncCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +32,6 @@ data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val activeRates: ExchangeRates = ExchangeRates.unavailable(),
     val isRefreshing: Boolean = false,
-    val isFcmConfigured: Boolean = false,
     val snackbarMessage: String? = null
 )
 
@@ -39,7 +42,6 @@ class SettingsViewModel(
     private val preferencesRepository: UserPreferencesRepository = container.preferencesRepository
     private val ratesRepository: RatesRepository = container.ratesRepository
     private val _snackbar = MutableStateFlow<String?>(null)
-    private val fcmConfigured: Boolean = container.isFcmConfigured()
 
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesRepository.preferencesFlow,
@@ -51,13 +53,12 @@ class SettingsViewModel(
             preferences = prefs,
             activeRates = rates,
             isRefreshing = refreshing,
-            isFcmConfigured = fcmConfigured,
             snackbarMessage = snack
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState(isFcmConfigured = fcmConfigured)
+        initialValue = SettingsUiState()
     )
 
     fun moveFavoriteUp(currency: Currency) {
@@ -97,23 +98,27 @@ class SettingsViewModel(
             preferencesRepository.setRateMode(mode)
             if (mode == RateMode.AUTOMATIC) {
                 val res = ratesRepository.refreshRates()
-                _snackbar.value = res.message
+                _snackbar.value = sanitizeRateStatusMessage(res.message)
             } else {
-                _snackbar.value = "Modo de tasa manual activado"
+                _snackbar.value = "Modo manual activado"
             }
         }
     }
 
-    fun saveManualRate(usdToVesInput: String, usdtToVesInput: String = "") {
+    fun saveManualRate(usdToVesInput: String, usdtToVesInput: String = ""): Boolean {
         val style = uiState.value.preferences.numberFormatStyle
         val parsedUsd = MoneyFormatter.parseAmount(usdToVesInput, style)
         if (parsedUsd !is ParseAmountResult.Valid || parsedUsd.value <= BigDecimal.ZERO) {
             _snackbar.value = "Ingresa una tasa BCV válida mayor a cero"
-            return
+            return false
         }
         val parsedUsdt = if (usdtToVesInput.isNotBlank()) {
-            (MoneyFormatter.parseAmount(usdtToVesInput, style) as? ParseAmountResult.Valid)
-                ?.value?.takeIf { it > BigDecimal.ZERO }
+            val resUsdt = MoneyFormatter.parseAmount(usdtToVesInput, style)
+            if (resUsdt !is ParseAmountResult.Valid || resUsdt.value <= BigDecimal.ZERO) {
+                _snackbar.value = "Ingresa una tasa USDT válida o déjala vacía"
+                return false
+            }
+            resUsdt.value
         } else {
             null
         }
@@ -123,37 +128,24 @@ class SettingsViewModel(
                 usdtToVes = parsedUsdt
             )
             preferencesRepository.setRateMode(RateMode.MANUAL)
-            _snackbar.value = "Tasa manual guardada"
+            WidgetSyncCoordinator.updateAllWidgetsDirectly(container.context)
+            _snackbar.value = "Tasas manuales aplicadas"
         }
-    }
-
-    fun saveCloudflareUrl(url: String) {
-        val clean = url.trim().trimEnd('/')
-        viewModelScope.launch {
-            preferencesRepository.setCloudflareApiUrl(clean)
-            if (clean.isEmpty()) {
-                _snackbar.value = "Usando API pública gratuita por defecto"
-            } else {
-                val healthy = ratesRepository.checkCloudflareHealth(clean)
-                if (healthy) {
-                    val refresh = ratesRepository.refreshRates()
-                    _snackbar.value = "Cloudflare conectado · ${refresh.message}"
-                } else {
-                    _snackbar.value = "URL guardada. El endpoint /health no respondió; se usará respaldo automático."
-                }
-            }
-        }
+        return true
     }
 
     fun refreshRatesNow() {
         viewModelScope.launch {
             val res = ratesRepository.refreshRates()
-            _snackbar.value = res.message
+            _snackbar.value = sanitizeRateStatusMessage(res.message)
         }
     }
 
     fun setNumberFormatStyle(style: NumberFormatStyle) {
-        viewModelScope.launch { preferencesRepository.setNumberFormatStyle(style) }
+        viewModelScope.launch {
+            preferencesRepository.setNumberFormatStyle(style)
+            WidgetSyncCoordinator.updateAllWidgetsDirectly(container.context)
+        }
     }
 
     fun setDecimalPlaces(decimals: Int) {
@@ -164,8 +156,46 @@ class SettingsViewModel(
         viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
     }
 
+    fun setWidgetThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            preferencesRepository.setWidgetThemeMode(mode)
+            WidgetSyncCoordinator.updateAllWidgetsDirectly(container.context)
+            val label = when (mode) {
+                ThemeMode.SYSTEM -> "Automático (sistema)"
+                ThemeMode.LIGHT -> "Claro editorial"
+                ThemeMode.DARK -> "Oscuro petrol"
+            }
+            _snackbar.value = "Tema de widgets: $label"
+        }
+    }
+
+    fun requestPinWidget(
+        hostContext: Context = container.context,
+        type: KambioWidgetType
+    ) {
+        viewModelScope.launch {
+            val previewViews = runCatching {
+                WidgetSyncCoordinator.buildPinPreviewRemoteViews(hostContext, type)
+            }.getOrNull()
+            val result = WidgetSyncCoordinator.requestPinWidget(hostContext, type, previewViews)
+            val widgetName = when (type) {
+                KambioWidgetType.RATES_BOARD -> "Monitor de tasas"
+                KambioWidgetType.QUICK_CONVERTER -> "Conversor rápido"
+            }
+            _snackbar.value = when (result) {
+                WidgetPinResult.REQUESTED ->
+                    "Confirma para añadir $widgetName a tu pantalla de inicio"
+                WidgetPinResult.UNSUPPORTED ->
+                    "Mantén presionada tu pantalla de inicio → Widgets → Kambio para añadir $widgetName"
+            }
+        }
+    }
+
     fun setTextSize(pref: TextSizePreference) {
-        viewModelScope.launch { preferencesRepository.setTextSizePreference(pref) }
+        viewModelScope.launch {
+            preferencesRepository.setTextSizePreference(pref)
+            WidgetSyncCoordinator.updateAllWidgetsDirectly(container.context)
+        }
     }
 
     fun setVibrateOnScan(enabled: Boolean) {
@@ -176,9 +206,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.setPriceAlertsEnabled(enabled)
             _snackbar.value = if (enabled) {
-                "Alertas activadas · Monitoreando variaciones de BCV, USDT y Euro"
+                "Avisos de cambio de tasa activados"
             } else {
-                "Alertas de cambio de tasa desactivadas"
+                "Avisos de cambio de tasa desactivados"
             }
         }
     }
@@ -187,20 +217,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.setAlertAssetEnabled(asset, enabled)
             _snackbar.value = if (enabled) {
-                "Alertas activadas para ${asset.fullTitle}"
+                "Avisos activados para ${asset.shortTitle}"
             } else {
-                "Alertas pausadas para ${asset.fullTitle}"
-            }
-        }
-    }
-
-    fun setPushAlertsEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.setPushAlertsEnabled(enabled)
-            _snackbar.value = if (enabled) {
-                if (fcmConfigured) "Notificaciones Push FCM sincronizadas" else "Push habilitado (agrega google-services.json para activar FCM)"
-            } else {
-                "Notificaciones Push pausadas · Solo alertas locales activas"
+                "Avisos pausados para ${asset.shortTitle}"
             }
         }
     }
@@ -208,30 +227,32 @@ class SettingsViewModel(
     fun setAlertCheckIntervalMinutes(minutes: Int) {
         viewModelScope.launch {
             container.setAlertCheckIntervalMinutes(minutes)
-            _snackbar.value = "Verificación automática ajustada a cada $minutes min"
-        }
-    }
-
-    fun sendTestNotification() {
-        viewModelScope.launch {
-            val posted = container.sendTestRateNotification()
-            _snackbar.value = if (posted) {
-                "Notificación local de prueba enviada"
-            } else {
-                "Activa el permiso de notificaciones en el sistema para recibir alertas"
-            }
+            val label = if (minutes == 60) "cada hora" else "cada $minutes min"
+            _snackbar.value = "Revisaremos las tasas $label"
         }
     }
 
     fun clearAllLocalData() {
         viewModelScope.launch {
             container.clearAllLocalData()
-            _snackbar.value = "Todos los datos locales fueron borrados"
+            _snackbar.value = "Se borraron los datos de este dispositivo"
         }
     }
 
     fun clearSnackbar() {
         _snackbar.value = null
+    }
+
+    private fun sanitizeRateStatusMessage(raw: String): String {
+        return when {
+            raw.contains("sin conexión", ignoreCase = true) || raw.contains("offline", ignoreCase = true) ->
+                "Sin conexión · Mostrando la última tasa guardada"
+            raw.contains("actualizada", ignoreCase = true) || raw.contains("sincronizada", ignoreCase = true) ->
+                "Tasas actualizadas"
+            raw.contains("cloudflare", ignoreCase = true) || raw.contains("api", ignoreCase = true) || raw.contains("error", ignoreCase = true) ->
+                "No se pudo actualizar ahora · Usando la última tasa guardada"
+            else -> raw
+        }
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

@@ -32,6 +32,7 @@ import com.example.ui.theme.EuroAccent
 import com.example.ui.theme.GlassWhiteBorder
 import com.example.ui.theme.GlassWhiteFillBottom
 import com.example.ui.theme.GlassWhiteFillTop
+import com.example.ui.theme.KambioRadius
 import com.example.ui.theme.TurquoisePrimary
 
 /**
@@ -136,7 +137,7 @@ fun AmbientHeroContainer(
 @Composable
 fun DarkGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = KambioRadius.SubCardShape,
     accentTint: Color = TurquoisePrimary,
     highlighted: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -207,7 +208,7 @@ fun DarkGlassCard(
 @Composable
 fun ElevatedGlassSheet(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = KambioRadius.CardShape,
     shadowElevation: Dp = 8.dp,
     content: @Composable () -> Unit
 ) {

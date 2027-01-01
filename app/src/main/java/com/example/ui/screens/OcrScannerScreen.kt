@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +43,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -83,8 +84,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -97,10 +102,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.domain.MoneyFormatter
 import com.example.domain.model.Currency
 import com.example.ui.components.ShareHelper
+import com.example.ui.theme.ApricotAccent
+import com.example.ui.theme.ApricotBright
 import com.example.ui.theme.CoralAccent
-import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.JetBrainsMonoFamily
-import com.example.ui.theme.TurquoisePrimary
+import com.example.ui.theme.KambioRadius
+import com.example.ui.theme.KambioSpacing
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalKambioAdaptive
+import com.example.ui.theme.PetrolDarker
+import com.example.ui.theme.PetrolDeep
+import com.example.ui.theme.PureWhite
 import com.example.ui.viewmodel.OcrStep
 import com.example.ui.viewmodel.OcrUiState
 import java.math.BigDecimal
@@ -156,6 +168,10 @@ fun OcrScannerScreen(
             }
             onConsumeScanEvent()
         }
+    }
+
+    BackHandler(enabled = state.step == OcrStep.CONFIRMATION) {
+        onRetake()
     }
 
     Scaffold(
@@ -216,7 +232,7 @@ fun OcrScannerScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        CircularProgressIndicator(color = TurquoisePrimary)
+                        CircularProgressIndicator(color = ApricotAccent)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "Analizando precio en tu dispositivo...",
@@ -258,40 +274,42 @@ private fun CameraCaptureSection(
     onManualEntry: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var torchEnabled by remember { mutableStateOf(false) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
     var captureInProgress by remember { mutableStateOf(false) }
 
+    val adaptive = LocalKambioAdaptive.current
     if (!hasCameraPermission) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(adaptive.horizontalPadding),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = KambioRadius.CardShape,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                modifier = Modifier.widthIn(max = 460.dp)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.widthIn(max = adaptive.dialogMaxWidth)
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(KambioSpacing.EmptyStatePadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(58.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                            .size(56.dp)
+                            .background(ApricotAccent.copy(alpha = if (isDark) 0.20f else 0.14f), CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = null,
-                            tint = TurquoisePrimary,
+                            tint = if (isDark) ApricotBright else PetrolDeep,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -309,32 +327,36 @@ private fun CameraCaptureSection(
                     )
                     Button(
                         onClick = onRequestPermission,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ApricotAccent,
+                            contentColor = PureWhite
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 50.dp)
+                            .heightIn(min = 52.dp)
                             .testTag("ocr_grant_camera_button")
                     ) {
-                        Text("Permitir cámara")
+                        Text("Permitir cámara", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = onPickFromGallery,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 50.dp)
+                            .heightIn(min = 52.dp)
                             .testTag("ocr_gallery_no_cam_button")
                     ) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text("Seleccionar de galería")
                     }
                     OutlinedButton(
                         onClick = onManualEntry,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 50.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         Text("Ingresar precio manualmente")
                     }
@@ -381,33 +403,37 @@ private fun CameraCaptureSection(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(DeepNavy)
+                .background(PetrolDarker)
         ) {
             AndroidView(
                 factory = { previewView },
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Turquoise OCR Focus Overlay
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            // True transparent cutout OCR Focus Overlay
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            ) {
                 val frameWidth = size.width * 0.80f
                 val frameHeight = size.height * 0.24f
                 val left = (size.width - frameWidth) / 2f
                 val top = (size.height - frameHeight) / 2f
 
-                // Subtle translucent scrim outside frame
-                drawRect(color = Color.Black.copy(alpha = 0.42f))
+                drawRect(color = Color.Black.copy(alpha = 0.48f))
                 drawRoundRect(
                     color = Color.Transparent,
                     topLeft = Offset(left, top),
                     size = Size(frameWidth, frameHeight),
-                    cornerRadius = CornerRadius(24f, 24f)
+                    cornerRadius = CornerRadius(28f, 28f),
+                    blendMode = BlendMode.Clear
                 )
                 drawRoundRect(
-                    color = TurquoisePrimary,
+                    color = ApricotAccent,
                     topLeft = Offset(left, top),
                     size = Size(frameWidth, frameHeight),
-                    cornerRadius = CornerRadius(24f, 24f),
+                    cornerRadius = CornerRadius(28f, 28f),
                     style = Stroke(width = 6f)
                 )
             }
@@ -416,34 +442,39 @@ private fun CameraCaptureSection(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 18.dp, start = 16.dp, end = 16.dp),
+                    .padding(
+                        top = KambioSpacing.Standard,
+                        start = KambioSpacing.ScreenHorizontal,
+                        end = KambioSpacing.ScreenHorizontal
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(KambioSpacing.CompactGap)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = DeepNavy.copy(alpha = 0.84f)
+                    shape = KambioRadius.InputShape,
+                    color = PetrolDarker.copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
                 ) {
                     Text(
                         text = "Alinea el precio dentro del recuadro",
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        color = PureWhite,
+                        modifier = Modifier.padding(horizontal = KambioSpacing.Standard, vertical = KambioSpacing.Small)
                     )
                 }
 
                 if (errorMessage != null) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         color = CoralAccent,
                         modifier = Modifier.testTag("ocr_error_banner")
                     ) {
                         Text(
                             text = errorMessage,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White,
+                            color = PureWhite,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = KambioSpacing.Standard, vertical = KambioSpacing.Small)
                         )
                     }
                 }
@@ -457,13 +488,13 @@ private fun CameraCaptureSection(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
-                    .background(DeepNavy.copy(alpha = 0.7f), CircleShape)
+                    .background(PetrolDarker.copy(alpha = 0.78f), CircleShape)
                     .testTag("ocr_torch_button")
             ) {
                 Icon(
                     imageVector = if (torchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
                     contentDescription = "Alternar linterna",
-                    tint = if (torchEnabled) TurquoisePrimary else Color.White
+                    tint = if (torchEnabled) ApricotAccent else PureWhite
                 )
             }
         }
@@ -474,26 +505,31 @@ private fun CameraCaptureSection(
             tonalElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 560.dp)
+                        .padding(KambioSpacing.Standard),
+                    verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                 ) {
                     OutlinedButton(
                         onClick = onPickFromGallery,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp)
                             .testTag("ocr_pick_gallery_button")
                     ) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text("Galería")
                     }
 
@@ -521,10 +557,10 @@ private fun CameraCaptureSection(
                             )
                         },
                         enabled = !captureInProgress,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = TurquoisePrimary,
-                            contentColor = DeepNavy
+                            containerColor = ApricotAccent,
+                            contentColor = PureWhite
                         ),
                         modifier = Modifier
                             .weight(1.35f)
@@ -532,7 +568,7 @@ private fun CameraCaptureSection(
                             .testTag("ocr_take_photo_button")
                     ) {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text(
                             text = if (captureInProgress) "Capturando..." else "Tomar foto",
                             fontWeight = FontWeight.Bold
@@ -547,6 +583,7 @@ private fun CameraCaptureSection(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
+                }
             }
         }
     }
@@ -563,6 +600,7 @@ private fun OcrConfirmationSection(
     onConfirmConvert: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val style = state.preferences.numberFormatStyle
     val decimals = state.preferences.decimalPlaces
     val focusRequester = remember { FocusRequester() }
@@ -573,21 +611,317 @@ private fun OcrConfirmationSection(
         }
     }
 
+    val adaptive = LocalKambioAdaptive.current
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 600.dp),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        if (adaptive.isExpanded) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = adaptive.maxSingleColumnWidth)
+                    .padding(horizontal = adaptive.horizontalPadding, vertical = KambioSpacing.SectionGap),
+                horizontalArrangement = Arrangement.spacedBy(adaptive.paneGap)
+            ) {
+                // Left Bento Pane (6/12): Warning + Candidates + Editable Detected Price
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(6f)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = KambioSpacing.BottomStandard),
+                    verticalArrangement = Arrangement.spacedBy(KambioSpacing.SectionGap)
+                ) {
+                    if (state.isLowConfidence) {
+                        item {
+                            Surface(
+                                shape = KambioRadius.SubCardShape,
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                border = BorderStroke(1.dp, CoralAccent.copy(alpha = 0.45f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("ocr_low_confidence_banner")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap),
+                                    modifier = Modifier.padding(KambioSpacing.CardPadding)
+                                ) {
+                                    Icon(Icons.Default.WarningAmber, contentDescription = null, tint = CoralAccent)
+                                    Text(
+                                        text = "No estamos seguros del precio detectado. Verifica el valor antes de continuar.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (state.candidates.size > 1) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(KambioSpacing.Small)) {
+                                Text(
+                                    text = "Se detectaron varios precios. Selecciona uno:",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(KambioSpacing.CompactGap)) {
+                                    itemsIndexed(state.candidates) { idx, candidate ->
+                                        FilterChip(
+                                            selected = idx == state.selectedCandidateIndex,
+                                            onClick = { onSelectCandidate(idx) },
+                                            label = { Text(candidate.rawText) },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Surface(
+                            shape = KambioRadius.CardShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(KambioSpacing.CardPadding),
+                                verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                            ) {
+                                Text(
+                                    text = "Verifica el precio antes de convertir",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = state.editablePriceText,
+                                    onValueChange = onPriceTextChanged,
+                                    singleLine = true,
+                                    prefix = {
+                                        Text(
+                                            text = state.detectedCurrency?.symbol?.plus(" ") ?: "",
+                                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = JetBrainsMonoFamily),
+                                            color = if (isDark) ApricotBright else PetrolDeep
+                                        )
+                                    },
+                                    textStyle = MaterialTheme.typography.displaySmall.copy(fontFamily = JetBrainsMonoFamily),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    shape = KambioRadius.InputShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusRequester(focusRequester)
+                                        .testTag("ocr_detected_price_input")
+                                )
+                                if (state.detectedCurrency == null) {
+                                    Text(
+                                        text = "No se identificó la moneda. Selecciona una.",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = CoralAccent,
+                                        modifier = Modifier.testTag("ocr_missing_currency_text")
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Moneda detectada",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    itemsIndexed(state.preferences.favoriteCurrencies) { _, currency ->
+                                        FilterChip(
+                                            selected = state.detectedCurrency == currency,
+                                            onClick = { onCurrencySelected(currency) },
+                                            label = { Text(currency.shortLabel) },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("ocr_currency_${currency.code}")
+                                        )
+                                    }
+                                }
+                                if (state.errorMessage != null) {
+                                    Text(
+                                        text = state.errorMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CoralAccent
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Right Bento Pane (6/12): Multi-currency conversions + Actions
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(6f)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = KambioSpacing.BottomStandard),
+                    verticalArrangement = Arrangement.spacedBy(KambioSpacing.SectionGap)
+                ) {
+                    if (state.conversions.isNotEmpty()) {
+                        item {
+                            val heroGradient = Brush.linearGradient(listOf(PetrolDeep, Color(0xFF16404E), PetrolDarker))
+                            Surface(
+                                shape = KambioRadius.CardShape,
+                                color = Color.Transparent,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("ocr_conversions_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(heroGradient)
+                                        .padding(KambioSpacing.HeroCardPadding),
+                                    verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                                ) {
+                                    state.conversions.forEach { (currency, value) ->
+                                        val isSource = currency == state.detectedCurrency
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = currency.displayName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = PureWhite.copy(alpha = 0.82f)
+                                            )
+                                            Text(
+                                                text = MoneyFormatter.formatWithCurrency(value, currency, style, decimals),
+                                                style = if (isSource || currency == Currency.VES) {
+                                                    MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFamily)
+                                                } else {
+                                                    MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily)
+                                                },
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (currency == Currency.VES) ApricotBright else PureWhite
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(KambioSpacing.Micro))
+                                    Text(
+                                        text = "Tasa usada: ${MoneyFormatter.formatNumber(state.rates.usdToVes, style, decimals)} Bs/USD",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = PureWhite.copy(alpha = 0.78f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onToggleEditing(true) },
+                                shape = KambioRadius.InputShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                                    .testTag("ocr_edit_price_button")
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(KambioSpacing.Small))
+                                Text("Editar precio")
+                            }
+                            Button(
+                                onClick = onConfirmConvert,
+                                enabled = state.parsedAmount != null && state.detectedCurrency != null,
+                                shape = KambioRadius.InputShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ApricotAccent,
+                                    contentColor = PureWhite
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                                    .testTag("ocr_confirm_convert_button")
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(KambioSpacing.Small))
+                                Text("Convertir", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
+                        ) {
+                            OutlinedButton(
+                                onClick = onRetake,
+                                shape = KambioRadius.InputShape,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(KambioSpacing.Small))
+                                Text("Escanear otro")
+                            }
+                            if (state.conversions.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val text = buildString {
+                                            appendLine("Precio escaneado")
+                                            appendLine()
+                                            state.conversions.forEach { (cur, value) ->
+                                                appendLine(MoneyFormatter.formatWithCurrency(value, cur, style, decimals))
+                                            }
+                                            appendLine()
+                                            append("Tasa usada: ${MoneyFormatter.formatNumber(state.rates.usdToVes, style, decimals)} Bs/USD")
+                                        }
+                                        ShareHelper.shareText(
+                                            context = context,
+                                            text = text,
+                                            chooserTitle = "Compartir precio escaneado",
+                                            darkTheme = isDark
+                                        )
+                                    },
+                                    shape = KambioRadius.InputShape,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(KambioSpacing.Small))
+                                    Text("Compartir")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = adaptive.maxSingleColumnWidth),
+                contentPadding = PaddingValues(
+                    start = adaptive.horizontalPadding,
+                    end = adaptive.horizontalPadding,
+                    top = KambioSpacing.ScreenTop,
+                    bottom = KambioSpacing.BottomStandard
+                ),
+                verticalArrangement = Arrangement.spacedBy(KambioSpacing.SectionGap)
+            ) {
             if (state.isLowConfidence) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = KambioRadius.SubCardShape,
                         color = MaterialTheme.colorScheme.tertiaryContainer,
                         border = BorderStroke(1.dp, CoralAccent.copy(alpha = 0.45f)),
                         modifier = Modifier
@@ -596,8 +930,8 @@ private fun OcrConfirmationSection(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap),
+                            modifier = Modifier.padding(KambioSpacing.CardPadding)
                         ) {
                             Icon(Icons.Default.WarningAmber, contentDescription = null, tint = CoralAccent)
                             Text(
@@ -613,13 +947,13 @@ private fun OcrConfirmationSection(
 
             if (state.candidates.size > 1) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(KambioSpacing.Small)) {
                         Text(
                             text = "Se detectaron varios precios. Selecciona uno:",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(KambioSpacing.CompactGap)) {
                             itemsIndexed(state.candidates) { idx, candidate ->
                                 FilterChip(
                                     selected = idx == state.selectedCandidateIndex,
@@ -636,15 +970,15 @@ private fun OcrConfirmationSection(
             // Detected Price Editable Card
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = KambioRadius.CardShape,
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(KambioSpacing.CardPadding),
+                        verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                     ) {
                         Text(
                             text = "Verifica el precio antes de convertir",
@@ -660,12 +994,12 @@ private fun OcrConfirmationSection(
                                 Text(
                                     text = state.detectedCurrency?.symbol?.plus(" ") ?: "",
                                     style = MaterialTheme.typography.headlineSmall.copy(fontFamily = JetBrainsMonoFamily),
-                                    color = TurquoisePrimary
+                                    color = if (isDark) ApricotBright else PetrolDeep
                                 )
                             },
                             textStyle = MaterialTheme.typography.displaySmall.copy(fontFamily = JetBrainsMonoFamily),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = KambioRadius.InputShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
@@ -718,16 +1052,22 @@ private fun OcrConfirmationSection(
             // Multi-currency Conversions Preview
             if (state.conversions.isNotEmpty()) {
                 item {
+                    val heroGradient = Brush.linearGradient(listOf(PetrolDeep, Color(0xFF16404E), PetrolDarker))
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                        shape = KambioRadius.CardShape,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        shadowElevation = 4.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("ocr_conversions_card")
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(heroGradient)
+                                .padding(KambioSpacing.HeroCardPadding),
+                            verticalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                         ) {
                             state.conversions.forEach { (currency, value) ->
                                 val isSource = currency == state.detectedCurrency
@@ -739,7 +1079,7 @@ private fun OcrConfirmationSection(
                                     Text(
                                         text = currency.displayName,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                        color = PureWhite.copy(alpha = 0.82f)
                                     )
                                     Text(
                                         text = MoneyFormatter.formatWithCurrency(value, currency, style, decimals),
@@ -749,15 +1089,15 @@ private fun OcrConfirmationSection(
                                             MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily)
                                         },
                                         fontWeight = FontWeight.Bold,
-                                        color = if (currency == Currency.VES) TurquoisePrimary else MaterialTheme.colorScheme.onPrimary
+                                        color = if (currency == Currency.VES) ApricotBright else PureWhite
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(KambioSpacing.Micro))
                             Text(
                                 text = "Tasa usada: ${MoneyFormatter.formatNumber(state.rates.usdToVes, style, decimals)} Bs/USD",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                color = PureWhite.copy(alpha = 0.78f)
                             )
                         }
                     }
@@ -768,28 +1108,28 @@ private fun OcrConfirmationSection(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                 ) {
                     OutlinedButton(
                         onClick = { onToggleEditing(true) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp)
                             .testTag("ocr_edit_price_button")
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text("Editar precio")
                     }
 
                     Button(
                         onClick = onConfirmConvert,
                         enabled = state.parsedAmount != null && state.detectedCurrency != null,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = TurquoisePrimary,
-                            contentColor = DeepNavy
+                            containerColor = ApricotAccent,
+                            contentColor = PureWhite
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -797,7 +1137,7 @@ private fun OcrConfirmationSection(
                             .testTag("ocr_confirm_convert_button")
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text("Convertir", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -807,24 +1147,24 @@ private fun OcrConfirmationSection(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(KambioSpacing.ItemGap)
                 ) {
                     OutlinedButton(
                         onClick = onRetake,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = KambioRadius.InputShape,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(KambioSpacing.Small))
                         Text("Escanear otro")
                     }
                     if (state.conversions.isNotEmpty()) {
                         OutlinedButton(
                             onClick = {
                                 val text = buildString {
-                                    appendLine("Calculadora Venezuela · Precio escaneado")
+                                    appendLine("Precio escaneado")
                                     appendLine()
                                     state.conversions.forEach { (cur, value) ->
                                         appendLine(MoneyFormatter.formatWithCurrency(value, cur, style, decimals))
@@ -832,20 +1172,26 @@ private fun OcrConfirmationSection(
                                     appendLine()
                                     append("Tasa usada: ${MoneyFormatter.formatNumber(state.rates.usdToVes, style, decimals)} Bs/USD")
                                 }
-                                ShareHelper.shareText(context, text)
+                                ShareHelper.shareText(
+                                    context = context,
+                                    text = text,
+                                    chooserTitle = "Compartir precio escaneado",
+                                    darkTheme = isDark
+                                )
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = KambioRadius.InputShape,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(KambioSpacing.Small))
                             Text("Compartir")
                         }
                     }
                 }
             }
+        }
         }
     }
 }

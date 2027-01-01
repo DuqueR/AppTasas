@@ -24,7 +24,7 @@ object MoneyFormatter {
         decimals: Int = 2,
         stripTrailingZerosIfWhole: Boolean = false
     ): String {
-        val safeDecimals = decimals.coerceIn(0, 6)
+        val safeDecimals = decimals.coerceIn(0, 8)
         val rounded = value.setScale(safeDecimals, RoundingMode.HALF_UP)
         val symbols = DecimalFormatSymbols(Locale.US).apply {
             groupingSeparator = style.thousandsSeparator
@@ -83,9 +83,71 @@ object MoneyFormatter {
         style: NumberFormatStyle = NumberFormatStyle.VENEZUELAN,
         decimals: Int = 2
     ): String {
-        val rounded = value.setScale(decimals.coerceIn(0, 4), RoundingMode.HALF_UP)
+        val rounded = value.setScale(decimals.coerceIn(0, 8), RoundingMode.HALF_UP)
         val raw = rounded.stripTrailingZeros().toPlainString()
         return if (style == NumberFormatStyle.VENEZUELAN) raw.replace('.', ',') else raw
+    }
+
+    /**
+     * Formats an in-progress raw numeric input string with automatic thousands grouping
+     * (e.g. "8523698" -> "8.523.698" in VENEZUELAN or "8,523,698" in INTERNATIONAL)
+     * while preserving an in-progress trailing decimal separator or trailing decimal zeros.
+     */
+    fun formatLiveInput(
+        rawInput: String,
+        style: NumberFormatStyle = NumberFormatStyle.VENEZUELAN
+    ): String {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) return ""
+
+        val decSep = style.decimalSeparator
+        val thouSep = style.thousandsSeparator
+
+        // Identify the active decimal separator if present (supports keypad style separator or keyboard '.')
+        val decIndex = when {
+            trimmed.contains(decSep) -> trimmed.indexOf(decSep)
+            trimmed.count { it == '.' || it == ',' } == 1 -> trimmed.indexOfFirst { it == '.' || it == ',' }
+            else -> -1
+        }
+
+        val rawInt = if (decIndex >= 0) trimmed.substring(0, decIndex) else trimmed
+        val rawFrac = if (decIndex >= 0) trimmed.substring(decIndex + 1).filter { it.isDigit() } else null
+        val intDigits = rawInt.filter { it.isDigit() }
+
+        if (intDigits.isEmpty()) {
+            return if (rawFrac != null) "0$decSep$rawFrac" else trimmed
+        }
+
+        val groupedInt = buildString(intDigits.length + intDigits.length / 3) {
+            val len = intDigits.length
+            intDigits.forEachIndexed { idx, ch ->
+                append(ch)
+                val remaining = len - idx - 1
+                if (remaining > 0 && remaining % 3 == 0) {
+                    append(thouSep)
+                }
+            }
+        }
+
+        return if (rawFrac != null) "$groupedInt$decSep$rawFrac" else groupedInt
+    }
+
+    /**
+     * Formats an amount cleanly for pasting directly into Pago Móvil / banking fields:
+     * no currency suffix and no thousands grouping separators that break numeric inputs.
+     */
+    fun formatForPagoMovil(
+        value: BigDecimal,
+        style: NumberFormatStyle = NumberFormatStyle.VENEZUELAN,
+        includeDecimals: Boolean = true
+    ): String {
+        val safe = value.max(BigDecimal.ZERO)
+        return if (includeDecimals) {
+            val rounded = safe.setScale(2, RoundingMode.HALF_UP).toPlainString()
+            if (style == NumberFormatStyle.VENEZUELAN) rounded.replace('.', ',') else rounded
+        } else {
+            safe.setScale(0, RoundingMode.HALF_UP).toPlainString()
+        }
     }
 
     /**
@@ -206,6 +268,14 @@ object MoneyFormatter {
         return parts.drop(1).all { it.length == 3 }
     }
 
+    private val relativeDateFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial {
+        SimpleDateFormat("dd/MM HH:mm", Locale.forLanguageTag("es-VE"))
+    }
+
+    private val fullTimestampFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial {
+        SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.forLanguageTag("es-VE"))
+    }
+
     fun formatRelativeUpdate(updatedAtEpochMillis: Long, nowEpochMillis: Long = System.currentTimeMillis()): String {
         if (updatedAtEpochMillis <= 0L) return "Sin actualizar"
         val diffMillis = (nowEpochMillis - updatedAtEpochMillis).coerceAtLeast(0L)
@@ -218,14 +288,13 @@ object MoneyFormatter {
             hours == 1L -> "Actualizado hace 1 h"
             hours < 24L -> "Actualizado hace $hours h"
             else -> {
-                val fmt = SimpleDateFormat("dd/MM HH:mm", Locale.forLanguageTag("es-VE"))
-                "Actualizado el ${fmt.format(Date(updatedAtEpochMillis))}"
+                val formatted = relativeDateFormat.get()?.format(Date(updatedAtEpochMillis)).orEmpty()
+                "Actualizado el $formatted"
             }
         }
     }
 
     fun formatTimestamp(epochMillis: Long): String {
-        val fmt = SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.forLanguageTag("es-VE"))
-        return fmt.format(Date(epochMillis))
+        return fullTimestampFormat.get()?.format(Date(epochMillis)).orEmpty()
     }
 }

@@ -13,7 +13,7 @@
         android:required="false" />
 
     <application
-        android:name=".CalculadoraVenezuelaApp"
+        android:name=".KambioApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -56,11 +56,22 @@
             android:label="@string/widget_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.example.widget.ACTION_REFRESH_RATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_rate_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RatesBoardWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_board_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rates_board_widget_info" />
         </receiver>
 
         <provider
@@ -87,7 +98,11 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_launcher_foreground" />
+            android:resource="@drawable/ic_notification_kambio" />
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/kambio_notification_accent" />
     </application>
 
 </manifest>

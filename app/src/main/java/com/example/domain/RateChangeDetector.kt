@@ -39,7 +39,6 @@ data class CurrencyPriceChange(
 object RateChangeDetector {
 
     private val FIAT_MIN_PERCENT = BigDecimal("0.05")
-    private val FIAT_MIN_ABS_VES = BigDecimal("0.01")
     private val BTC_MIN_PERCENT = BigDecimal("0.50")
 
     fun detectChanges(
@@ -51,16 +50,16 @@ object RateChangeDetector {
 
         val changes = mutableListOf<CurrencyPriceChange>()
         if (MarketRateAsset.BCV in enabledAssets) {
-            checkAsset(MarketRateAsset.BCV, baseline.bcv, current.usdToVes, FIAT_MIN_PERCENT, FIAT_MIN_ABS_VES)?.let(changes::add)
+            checkAsset(MarketRateAsset.BCV, baseline.bcv, current.usdToVes, FIAT_MIN_PERCENT)?.let(changes::add)
         }
         if (MarketRateAsset.USDT in enabledAssets) {
-            checkAsset(MarketRateAsset.USDT, baseline.usdt, current.usdtToVes, FIAT_MIN_PERCENT, FIAT_MIN_ABS_VES)?.let(changes::add)
+            checkAsset(MarketRateAsset.USDT, baseline.usdt, current.usdtToVes, FIAT_MIN_PERCENT)?.let(changes::add)
         }
         if (MarketRateAsset.EUR in enabledAssets) {
-            checkAsset(MarketRateAsset.EUR, baseline.eur, current.eurToVes, FIAT_MIN_PERCENT, FIAT_MIN_ABS_VES)?.let(changes::add)
+            checkAsset(MarketRateAsset.EUR, baseline.eur, current.eurToVes, FIAT_MIN_PERCENT)?.let(changes::add)
         }
         if (MarketRateAsset.BTC in enabledAssets) {
-            checkAsset(MarketRateAsset.BTC, baseline.btc, current.btcToUsd, BTC_MIN_PERCENT, BigDecimal("50"))?.let(changes::add)
+            checkAsset(MarketRateAsset.BTC, baseline.btc, current.btcToUsd, BTC_MIN_PERCENT)?.let(changes::add)
         }
         return changes
     }
@@ -88,34 +87,38 @@ object RateChangeDetector {
             val explicitPrevious = parsePositiveDecimal(data["previous"] ?: data["prev"] ?: data["old_rate"])
             val previousVal = explicitPrevious ?: baseline.valueFor(asset).takeIf { it > BigDecimal.ZERO }
 
-            val scale = if (asset == MarketRateAsset.BTC) 0 else 2
+            val scale = displayScale(asset)
+            val roundedCurrent = currentVal.setScale(scale, RoundingMode.HALF_UP)
             if (previousVal != null && previousVal > BigDecimal.ZERO) {
-                val diff = currentVal.subtract(previousVal)
+                val roundedPrevious = previousVal.setScale(scale, RoundingMode.HALF_UP)
+                if (roundedPrevious <= BigDecimal.ZERO) return emptyList()
+                val diff = roundedCurrent.subtract(roundedPrevious)
                 val pct = parseSignedDecimal(data["delta_percent"] ?: data["variation"])
-                    ?: diff.multiply(BigDecimal("100")).divide(previousVal, 2, RoundingMode.HALF_UP)
+                    ?: diff.multiply(BigDecimal("100")).divide(roundedPrevious, 2, RoundingMode.HALF_UP)
+                if (diff.compareTo(BigDecimal.ZERO) == 0 || !hasVisiblePercentChange(pct)) {
+                    return emptyList()
+                }
                 return listOf(
                     CurrencyPriceChange(
                         asset = asset,
-                        previousValue = previousVal,
-                        currentValue = currentVal,
+                        previousValue = roundedPrevious,
+                        currentValue = roundedCurrent,
                         deltaValue = diff.setScale(scale, RoundingMode.HALF_UP),
                         deltaPercent = pct.setScale(2, RoundingMode.HALF_UP)
                     )
                 )
             }
 
-            // First-time push without baseline: derive delta from delta_percent if provided
-            val explicitPct = parseSignedDecimal(data["delta_percent"] ?: data["variation"]) ?: BigDecimal.ZERO
-            val approxDiff = if (explicitPct.compareTo(BigDecimal.ZERO) != 0) {
-                currentVal.multiply(explicitPct).divide(BigDecimal("100"), scale, RoundingMode.HALF_UP)
-            } else {
-                BigDecimal.ZERO
-            }
+            // First-time push without baseline: only notify if explicit non-zero variation was sent
+            val explicitPct = parseSignedDecimal(data["delta_percent"] ?: data["variation"]) ?: return emptyList()
+            if (!hasVisiblePercentChange(explicitPct)) return emptyList()
+            val approxDiff = roundedCurrent.multiply(explicitPct).divide(BigDecimal("100"), scale, RoundingMode.HALF_UP)
+            if (approxDiff.compareTo(BigDecimal.ZERO) == 0) return emptyList()
             return listOf(
                 CurrencyPriceChange(
                     asset = asset,
-                    previousValue = currentVal.subtract(approxDiff),
-                    currentValue = currentVal,
+                    previousValue = roundedCurrent.subtract(approxDiff),
+                    currentValue = roundedCurrent,
                     deltaValue = approxDiff.setScale(scale, RoundingMode.HALF_UP),
                     deltaPercent = explicitPct.setScale(2, RoundingMode.HALF_UP)
                 )
@@ -136,18 +139,7 @@ object RateChangeDetector {
             val prev = baseline.valueFor(asset)
             if (prev > BigDecimal.ZERO) {
                 val minPct = if (asset == MarketRateAsset.BTC) BTC_MIN_PERCENT else FIAT_MIN_PERCENT
-                val minAbs = if (asset == MarketRateAsset.BTC) BigDecimal("50") else FIAT_MIN_ABS_VES
-                checkAsset(asset, prev, parsed, minPct, minAbs)?.let(changes::add)
-            } else {
-                changes.add(
-                    CurrencyPriceChange(
-                        asset = asset,
-                        previousValue = parsed,
-                        currentValue = parsed,
-                        deltaValue = BigDecimal.ZERO,
-                        deltaPercent = BigDecimal.ZERO
-                    )
-                )
+                checkAsset(asset, prev, parsed, minPct)?.let(changes::add)
             }
         }
         return changes
@@ -162,6 +154,18 @@ object RateChangeDetector {
             "BTC", "BITCOIN" -> MarketRateAsset.BTC
             else -> null
         }
+    }
+
+    private fun displayScale(asset: MarketRateAsset): Int =
+        if (asset == MarketRateAsset.BTC) 0 else 2
+
+    /**
+     * Notifications display percentage rounded to 1 decimal place (e.g., +0,1%).
+     * Requiring the 1-decimal absolute percentage to be > 0 guarantees we never
+     * spam users with "+0,0%" or "-0,0%" alerts.
+     */
+    private fun hasVisiblePercentChange(percent: BigDecimal): Boolean {
+        return percent.abs().setScale(1, RoundingMode.HALF_UP) > BigDecimal.ZERO
     }
 
     private fun parsePositiveDecimal(raw: String?): BigDecimal? {
@@ -180,25 +184,29 @@ object RateChangeDetector {
         asset: MarketRateAsset,
         previous: BigDecimal,
         current: BigDecimal,
-        minPercent: BigDecimal,
-        minAbsDelta: BigDecimal
+        minPercent: BigDecimal
     ): CurrencyPriceChange? {
         if (previous <= BigDecimal.ZERO || current <= BigDecimal.ZERO) return null
-        val diff = current.subtract(previous)
-        val absDiff = diff.abs()
+        val scale = displayScale(asset)
+        val roundedPrevious = previous.setScale(scale, RoundingMode.HALF_UP)
+        val roundedCurrent = current.setScale(scale, RoundingMode.HALF_UP)
+        if (roundedPrevious <= BigDecimal.ZERO || roundedCurrent <= BigDecimal.ZERO) return null
+
+        val diff = roundedCurrent.subtract(roundedPrevious)
+        if (diff.compareTo(BigDecimal.ZERO) == 0) return null
+
         val pct = diff
             .multiply(BigDecimal("100"))
-            .divide(previous, 2, RoundingMode.HALF_UP)
+            .divide(roundedPrevious, 2, RoundingMode.HALF_UP)
 
         val absPct = pct.abs()
-        if (absPct < minPercent && absDiff < minAbsDelta) return null
-        if (absPct < minPercent && asset == MarketRateAsset.BTC) return null
+        if (!hasVisiblePercentChange(pct) || absPct < minPercent) return null
 
         return CurrencyPriceChange(
             asset = asset,
-            previousValue = previous,
-            currentValue = current,
-            deltaValue = diff.setScale(if (asset == MarketRateAsset.BTC) 0 else 2, RoundingMode.HALF_UP),
+            previousValue = roundedPrevious,
+            currentValue = roundedCurrent,
+            deltaValue = diff,
             deltaPercent = pct
         )
     }

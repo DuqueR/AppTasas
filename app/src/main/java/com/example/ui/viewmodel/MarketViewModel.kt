@@ -171,7 +171,7 @@ class MarketViewModel(
         val style = state.preferences.numberFormatStyle
         val r = state.rates
         return buildString {
-            appendLine("Calculadora Venezuela · Resumen de Tasas")
+            appendLine("Kambio · Resumen de Tasas")
             appendLine()
             appendLine("USD BCV: ${MoneyFormatter.formatNumber(r.usdToVes, style, 2)} Bs")
             appendLine("USDT: ${MoneyFormatter.formatNumber(r.usdtToVes, style, 2)} Bs")

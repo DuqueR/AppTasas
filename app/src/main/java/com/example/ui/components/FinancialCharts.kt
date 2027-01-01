@@ -5,8 +5,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -49,6 +51,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.domain.MoneyFormatter
@@ -61,6 +64,7 @@ import com.example.ui.theme.EuroAccent
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.UsdtAccent
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 fun MarketRateAsset.accentColor(): Color = when (this) {
@@ -79,10 +83,11 @@ fun InteractiveRateLineChart(
     onSelectIndex: (Int?) -> Unit,
     style: NumberFormatStyle,
     onDarkHero: Boolean = false,
+    chartHeight: Dp = 216.dp,
     modifier: Modifier = Modifier
 ) {
     if (points.size < 2) {
-        Box(modifier = modifier.height(190.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.height(chartHeight), contentAlignment = Alignment.Center) {
             Text(
                 text = "Recopilando historial de tasas...",
                 style = MaterialTheme.typography.bodySmall,
@@ -138,6 +143,11 @@ fun InteractiveRateLineChart(
 
     val activeIdx = selectedIndex?.coerceIn(0, points.lastIndex) ?: points.lastIndex
     val activePoint = points[activeIdx]
+    val animatedIdx by animateFloatAsState(
+        targetValue = activeIdx.toFloat(),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 540f),
+        label = "chart_active_idx_glide"
+    )
 
     Column(modifier = modifier.fillMaxWidth()) {
         val density = LocalDensity.current
@@ -147,11 +157,11 @@ fun InteractiveRateLineChart(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(216.dp)
+                .height(chartHeight)
         ) {
             val totalWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             val usableChartWidthPx = (totalWidthPx - horizontalPadPx * 2f).coerceAtLeast(1f)
-            val normX = activeIdx.toFloat() / (points.size - 1).toFloat()
+            val normX = (animatedIdx / (points.size - 1).toFloat()).coerceIn(0f, 1f)
             val activeDotX = horizontalPadPx + normX * usableChartWidthPx
 
             fun indexForTouchX(touchX: Float, canvasWidth: Float): Int {
@@ -267,7 +277,14 @@ fun InteractiveRateLineChart(
                     )
                 }
 
-                val activePt = coords[activeIdx]
+                val clampedAnimIdx = animatedIdx.coerceIn(0f, coords.lastIndex.toFloat())
+                val lowerIdx = floor(clampedAnimIdx).toInt().coerceIn(0, coords.lastIndex)
+                val upperIdx = (lowerIdx + 1).coerceAtMost(coords.lastIndex)
+                val frac = (clampedAnimIdx - lowerIdx).coerceIn(0f, 1f)
+                val activePt = Offset(
+                    x = coords[lowerIdx].x + (coords[upperIdx].x - coords[lowerIdx].x) * frac,
+                    y = coords[lowerIdx].y + (coords[upperIdx].y - coords[lowerIdx].y) * frac
+                )
 
                 // Vertical & horizontal hairline crosshairs when inspecting a point
                 if (selectedIndex != null) {

@@ -79,7 +79,9 @@ object PushNotificationManager {
                 }
             }
 
-            messaging.token.addOnCompleteListener { task ->
+            @Suppress("DEPRECATION")
+            val tokenTask = messaging.token
+            tokenTask.addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val token = task.result?.trim().orEmpty()
                     if (token.isNotEmpty()) {

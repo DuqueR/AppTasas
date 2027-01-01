@@ -76,3 +76,20 @@ data class RateHistoryPointEntity(
     val value: String,
     val epochMillis: Long
 )
+
+@Entity(
+    tableName = "target_price_alerts",
+    indices = [Index(value = ["assetId", "isActive"])]
+)
+data class TargetPriceAlertEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val assetId: String, // BCV, USDT, EUR, BTC
+    val direction: String, // ABOVE_OR_EQUAL, BELOW_OR_EQUAL
+    val targetPrice: String,
+    val note: String = "",
+    val isActive: Boolean = true,
+    val wasInsideTargetZone: Boolean = false,
+    val lastTriggeredPrice: String? = null,
+    val lastTriggeredAtMillis: Long? = null,
+    val createdAtMillis: Long = System.currentTimeMillis()
+)

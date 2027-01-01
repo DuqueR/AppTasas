@@ -42,7 +42,8 @@ data class UserPreferences(
     val textSizePreference: TextSizePreference = TextSizePreference.NORMAL,
     val vibrateOnScan: Boolean = true,
     val widgetCurrency: Currency = Currency.USD,
-    val widgetAmount: BigDecimal = BigDecimal("25"),
+    val widgetAmount: BigDecimal = BigDecimal.ONE,
+    val widgetThemeMode: ThemeMode = ThemeMode.SYSTEM,
     val widgetDarkTheme: Boolean = false,
     val hasCompletedOnboarding: Boolean = false,
     val priceAlertsEnabled: Boolean = false,
@@ -55,6 +56,7 @@ data class UserPreferences(
     val fcmDeviceToken: String = "",
     val lastAlertSummary: String = "",
     val lastAlertTimestampMs: Long = 0L,
+    val lastBackgroundCheckTimestampMs: Long = 0L,
     val lastAlertedBcv: BigDecimal = BigDecimal.ZERO,
     val lastAlertedUsdt: BigDecimal = BigDecimal.ZERO,
     val lastAlertedEur: BigDecimal = BigDecimal.ZERO,
@@ -88,6 +90,8 @@ class UserPreferencesRepository(private val context: Context) {
         val VIBRATE_ON_SCAN = booleanPreferencesKey("vibrate_on_scan")
         val WIDGET_CURRENCY = stringPreferencesKey("widget_currency")
         val WIDGET_AMOUNT = stringPreferencesKey("widget_amount")
+        val WIDGET_AMOUNT_V2_MIGRATED = booleanPreferencesKey("widget_amount_v2_migrated")
+        val WIDGET_THEME_MODE = stringPreferencesKey("widget_theme_mode")
         val WIDGET_DARK_THEME = booleanPreferencesKey("widget_dark_theme")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val PRICE_ALERTS_ENABLED = booleanPreferencesKey("price_alerts_enabled")
@@ -100,6 +104,7 @@ class UserPreferencesRepository(private val context: Context) {
         val FCM_DEVICE_TOKEN = stringPreferencesKey("fcm_device_token")
         val LAST_ALERT_SUMMARY = stringPreferencesKey("last_alert_summary")
         val LAST_ALERT_TIMESTAMP_MS = longPreferencesKey("last_alert_timestamp_ms")
+        val LAST_BG_CHECK_TIMESTAMP_MS = longPreferencesKey("last_bg_check_timestamp_ms")
         val LAST_ALERTED_BCV = stringPreferencesKey("last_alerted_bcv")
         val LAST_ALERTED_USDT = stringPreferencesKey("last_alerted_usdt")
         val LAST_ALERTED_EUR = stringPreferencesKey("last_alerted_eur")
@@ -143,8 +148,19 @@ class UserPreferencesRepository(private val context: Context) {
             } ?: TextSizePreference.NORMAL,
             vibrateOnScan = prefs[Keys.VIBRATE_ON_SCAN] ?: true,
             widgetCurrency = prefs[Keys.WIDGET_CURRENCY]?.let { Currency.fromCode(it) } ?: Currency.USD,
-            widgetAmount = prefs[Keys.WIDGET_AMOUNT]?.toBigDecimalOrNull()
-                ?.takeIf { it > BigDecimal.ZERO } ?: BigDecimal("25"),
+            widgetAmount = run {
+                val migrated = prefs[Keys.WIDGET_AMOUNT_V2_MIGRATED] ?: false
+                val stored = prefs[Keys.WIDGET_AMOUNT]?.toBigDecimalOrNull()
+                    ?.takeIf { it > BigDecimal.ZERO }
+                when {
+                    stored == null -> BigDecimal.ONE
+                    !migrated && stored.compareTo(BigDecimal("25")) == 0 -> BigDecimal.ONE
+                    else -> stored
+                }
+            },
+            widgetThemeMode = prefs[Keys.WIDGET_THEME_MODE]?.let {
+                runCatching { ThemeMode.valueOf(it) }.getOrNull()
+            } ?: if (prefs[Keys.WIDGET_DARK_THEME] == true) ThemeMode.DARK else ThemeMode.SYSTEM,
             widgetDarkTheme = prefs[Keys.WIDGET_DARK_THEME] ?: false,
             hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false,
             priceAlertsEnabled = prefs[Keys.PRICE_ALERTS_ENABLED] ?: false,
@@ -157,6 +173,7 @@ class UserPreferencesRepository(private val context: Context) {
             fcmDeviceToken = prefs[Keys.FCM_DEVICE_TOKEN] ?: "",
             lastAlertSummary = prefs[Keys.LAST_ALERT_SUMMARY] ?: "",
             lastAlertTimestampMs = prefs[Keys.LAST_ALERT_TIMESTAMP_MS] ?: 0L,
+            lastBackgroundCheckTimestampMs = prefs[Keys.LAST_BG_CHECK_TIMESTAMP_MS] ?: 0L,
             lastAlertedBcv = prefs[Keys.LAST_ALERTED_BCV]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
             lastAlertedUsdt = prefs[Keys.LAST_ALERTED_USDT]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
             lastAlertedEur = prefs[Keys.LAST_ALERTED_EUR]?.toBigDecimalOrNull() ?: BigDecimal.ZERO,
@@ -235,11 +252,32 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setWidgetConfig(currency: Currency, amount: BigDecimal, darkTheme: Boolean) {
+    suspend fun setWidgetConfig(
+        currency: Currency,
+        amount: BigDecimal,
+        themeMode: ThemeMode
+    ) {
         context.userPreferencesDataStore.edit { prefs ->
             prefs[Keys.WIDGET_CURRENCY] = currency.code
             prefs[Keys.WIDGET_AMOUNT] = amount.toPlainString()
-            prefs[Keys.WIDGET_DARK_THEME] = darkTheme
+            prefs[Keys.WIDGET_AMOUNT_V2_MIGRATED] = true
+            prefs[Keys.WIDGET_THEME_MODE] = themeMode.name
+            prefs[Keys.WIDGET_DARK_THEME] = (themeMode == ThemeMode.DARK)
+        }
+    }
+
+    suspend fun setWidgetAmount(amount: BigDecimal) {
+        if (amount <= BigDecimal.ZERO) return
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.WIDGET_AMOUNT] = amount.toPlainString()
+            prefs[Keys.WIDGET_AMOUNT_V2_MIGRATED] = true
+        }
+    }
+
+    suspend fun setWidgetThemeMode(themeMode: ThemeMode) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.WIDGET_THEME_MODE] = themeMode.name
+            prefs[Keys.WIDGET_DARK_THEME] = (themeMode == ThemeMode.DARK)
         }
     }
 
@@ -288,6 +326,12 @@ class UserPreferencesRepository(private val context: Context) {
         context.userPreferencesDataStore.edit { prefs ->
             prefs[Keys.LAST_ALERT_SUMMARY] = summary
             prefs[Keys.LAST_ALERT_TIMESTAMP_MS] = timestampMs
+        }
+    }
+
+    suspend fun recordLastBackgroundCheck(timestampMs: Long = System.currentTimeMillis()) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.LAST_BG_CHECK_TIMESTAMP_MS] = timestampMs
         }
     }
 

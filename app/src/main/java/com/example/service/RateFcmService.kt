@@ -1,15 +1,18 @@
 package com.example.service
 
-import com.example.CalculadoraVenezuelaApp
+import com.example.KambioApp
 import com.example.domain.RateAlertBaseline
 import com.example.domain.RateChangeDetector
 import com.example.domain.model.MarketRateAsset
+import com.example.widget.WidgetSyncCoordinator
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Receives real-time Firebase Cloud Messaging (FCM) push notifications whenever
@@ -24,9 +27,11 @@ class RateFcmService : FirebaseMessagingService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Deprecated("Deprecated in FirebaseMessagingService")
+    @Suppress("DEPRECATION")
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        val app = applicationContext as? CalculadoraVenezuelaApp ?: return
+        val app = applicationContext as? KambioApp ?: return
         val container = app.container
         serviceScope.launch {
             container.preferencesRepository.saveFcmDeviceToken(token)
@@ -41,13 +46,14 @@ class RateFcmService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        val app = applicationContext as? CalculadoraVenezuelaApp ?: return
+        val app = applicationContext as? KambioApp ?: return
         val container = app.container
 
-        serviceScope.launch {
-            val prefs = container.preferencesRepository.getSnapshot()
-            if (!prefs.priceAlertsEnabled || !prefs.pushAlertsEnabled) return@launch
-            if (!RateNotificationManager.hasNotificationPermission(applicationContext)) return@launch
+        runBlocking(Dispatchers.IO) {
+            withTimeoutOrNull(8_000L) {
+                val prefs = container.preferencesRepository.getSnapshot()
+                if (!prefs.priceAlertsEnabled || !prefs.pushAlertsEnabled) return@withTimeoutOrNull
+                if (!RateNotificationManager.hasNotificationPermission(applicationContext)) return@withTimeoutOrNull
 
             val baseline = RateAlertBaseline(
                 bcv = prefs.lastAlertedBcv,
@@ -63,18 +69,36 @@ class RateFcmService : FirebaseMessagingService() {
             )
 
             if (parsedChanges.isNotEmpty()) {
-                RateNotificationManager.postPriceChangeNotification(
-                    context = applicationContext,
-                    changes = parsedChanges,
-                    style = prefs.numberFormatStyle,
-                    isPush = true
-                )
-
-                // Sync baseline immediately with received push prices so local WorkManager won't duplicate the alert
                 val updatedBcv = parsedChanges.firstOrNull { it.asset == MarketRateAsset.BCV }?.currentValue ?: prefs.lastAlertedBcv
                 val updatedUsdt = parsedChanges.firstOrNull { it.asset == MarketRateAsset.USDT }?.currentValue ?: prefs.lastAlertedUsdt
                 val updatedEur = parsedChanges.firstOrNull { it.asset == MarketRateAsset.EUR }?.currentValue ?: prefs.lastAlertedEur
                 val updatedBtc = parsedChanges.firstOrNull { it.asset == MarketRateAsset.BTC }?.currentValue ?: prefs.lastAlertedBtc
+                val derivedUsdToEur = if (updatedBcv > java.math.BigDecimal.ZERO && updatedEur > java.math.BigDecimal.ZERO) {
+                    updatedBcv.divide(updatedEur, 6, java.math.RoundingMode.HALF_UP)
+                } else {
+                    com.example.domain.model.ExchangeRates.NEUTRAL_USD_TO_EUR
+                }
+                val snapshotRates = com.example.domain.model.ExchangeRates(
+                    usdToVes = updatedBcv,
+                    usdToEur = derivedUsdToEur,
+                    usdToCop = com.example.domain.model.ExchangeRates.NEUTRAL_USD_TO_COP,
+                    sourceName = "BCV Oficial",
+                    sourceType = com.example.domain.model.RateSourceType.AUTOMATIC_PUBLIC,
+                    updatedAtEpochMillis = System.currentTimeMillis(),
+                    usdtToVes = updatedUsdt,
+                    btcToUsd = updatedBtc
+                )
+
+                RateNotificationManager.postPriceChangeNotification(
+                    context = applicationContext,
+                    changes = parsedChanges,
+                    style = prefs.numberFormatStyle,
+                    isPush = true,
+                    currentRates = snapshotRates,
+                    textSizePreference = prefs.textSizePreference
+                )
+
+                // Sync baseline immediately with received push prices so local WorkManager won't duplicate the alert
                 container.preferencesRepository.saveAlertBaseline(
                     bcv = updatedBcv,
                     usdt = updatedUsdt,
@@ -85,9 +109,17 @@ class RateFcmService : FirebaseMessagingService() {
                 val summary = RateNotificationManager.buildSummaryLine(parsedChanges.first(), prefs.numberFormatStyle)
                 container.preferencesRepository.recordLastAlert("Push · $summary")
 
-                // Quietly refresh cached local rates so the app opens with the new values immediately
-                runCatching { container.ratesRepository.refreshRates(force = true) }
-                return@launch
+                // Quietly refresh cached local rates so the app and home widgets reflect new values immediately
+                runCatching {
+                    container.ratesRepository.refreshRates(
+                        force = true,
+                        triggerAlertEvaluation = false
+                    )
+                }
+                runCatching {
+                    WidgetSyncCoordinator.updateAllWidgetsDirectly(applicationContext)
+                }
+                return@withTimeoutOrNull
             }
 
             // Fallback: standard notification title/body sent from Firebase Console
@@ -101,9 +133,11 @@ class RateFcmService : FirebaseMessagingService() {
                     context = applicationContext,
                     title = resolvedTitle,
                     body = resolvedBody,
-                    targetAsset = targetAsset
+                    targetAsset = targetAsset,
+                    textSizePreference = prefs.textSizePreference
                 )
                 container.preferencesRepository.recordLastAlert("Push · $resolvedTitle")
+            }
             }
         }
     }

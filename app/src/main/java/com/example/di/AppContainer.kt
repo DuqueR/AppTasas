@@ -7,11 +7,12 @@ import com.example.data.remote.RatesApiService
 import com.example.data.repository.HistoryRepository
 import com.example.data.repository.RatesRepository
 import com.example.data.repository.ShoppingRepository
+import com.example.data.repository.TargetPriceAlertRepository
 import com.example.domain.model.MarketRateAsset
 import com.example.service.LocalOcrService
 import com.example.service.PushNotificationManager
 import com.example.service.RateNotificationManager
-import com.example.widget.QuickRateWidgetProvider
+import com.example.widget.WidgetSyncCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,15 +37,23 @@ class AppContainer(val context: Context) {
             rateHistoryDao = database.rateHistoryDao(),
             preferencesRepository = preferencesRepository,
             apiService = apiService,
-            onRatesUpdated = {
-                QuickRateWidgetProvider.requestWidgetUpdate(context)
-                backgroundScope.launch {
-                    val latest = ratesRepository.getActiveRatesOnce()
-                    RateNotificationManager.evaluateAndNotifyIfChanged(
-                        context = context,
-                        preferencesRepository = preferencesRepository,
-                        newRates = latest
-                    )
+            onRatesUpdated = { triggerAlertEvaluation ->
+                WidgetSyncCoordinator.requestAllWidgetsUpdate(context)
+                if (triggerAlertEvaluation) {
+                    backgroundScope.launch {
+                        val latest = ratesRepository.getActiveRatesOnce()
+                        RateNotificationManager.evaluateAndNotifyIfChanged(
+                            context = context,
+                            preferencesRepository = preferencesRepository,
+                            newRates = latest
+                        )
+                        RateNotificationManager.evaluateTargetAlertsAndNotify(
+                            context = context,
+                            targetAlertRepository = targetPriceAlertRepository,
+                            preferencesRepository = preferencesRepository,
+                            newRates = latest
+                        )
+                    }
                 }
             }
         )
@@ -56,6 +65,10 @@ class AppContainer(val context: Context) {
 
     val shoppingRepository: ShoppingRepository by lazy {
         ShoppingRepository(database.shoppingDao())
+    }
+
+    val targetPriceAlertRepository: TargetPriceAlertRepository by lazy {
+        TargetPriceAlertRepository(database.targetPriceAlertDao())
     }
 
     val localOcrService: LocalOcrService by lazy { LocalOcrService() }
@@ -81,9 +94,26 @@ class AppContainer(val context: Context) {
                 replaceExisting = true
             )
         } else {
-            RateNotificationManager.cancelPeriodicChecks(context)
+            val hasTargets = targetPriceAlertRepository.getActiveAlertsOnce().isNotEmpty()
+            if (!hasTargets) {
+                RateNotificationManager.cancelPeriodicChecks(context)
+            }
         }
         PushNotificationManager.syncSubscriptions(context, prefs, preferencesRepository)
+    }
+
+    suspend fun syncBackgroundWorkerForAlerts() {
+        val prefs = preferencesRepository.getSnapshot()
+        val hasTargets = targetPriceAlertRepository.getActiveAlertsOnce().isNotEmpty()
+        if (prefs.priceAlertsEnabled || hasTargets) {
+            RateNotificationManager.schedulePeriodicChecks(
+                context = context,
+                intervalMinutes = prefs.alertCheckIntervalMinutes,
+                replaceExisting = false
+            )
+        } else {
+            RateNotificationManager.cancelPeriodicChecks(context)
+        }
     }
 
     suspend fun setAlertAssetEnabled(asset: MarketRateAsset, enabled: Boolean) {
@@ -101,7 +131,8 @@ class AppContainer(val context: Context) {
     suspend fun setAlertCheckIntervalMinutes(minutes: Int) {
         preferencesRepository.setAlertCheckIntervalMinutes(minutes)
         val prefs = preferencesRepository.getSnapshot()
-        if (prefs.priceAlertsEnabled) {
+        val hasTargets = targetPriceAlertRepository.getActiveAlertsOnce().isNotEmpty()
+        if (prefs.priceAlertsEnabled || hasTargets) {
             RateNotificationManager.schedulePeriodicChecks(
                 context = context,
                 intervalMinutes = prefs.alertCheckIntervalMinutes,
@@ -116,7 +147,8 @@ class AppContainer(val context: Context) {
         val posted = RateNotificationManager.postTestNotification(
             context = context,
             rates = rates,
-            style = prefs.numberFormatStyle
+            style = prefs.numberFormatStyle,
+            textSizePreference = prefs.textSizePreference
         )
         if (posted) {
             preferencesRepository.recordLastAlert("Prueba local enviada correctamente")
@@ -129,8 +161,9 @@ class AppContainer(val context: Context) {
         PushNotificationManager.unsubscribeAll(context)
         historyRepository.clearAll()
         shoppingRepository.clearAll()
+        targetPriceAlertRepository.clearAll()
         ratesRepository.clearCachedRates()
         preferencesRepository.clearAll()
-        QuickRateWidgetProvider.requestWidgetUpdate(context)
+        WidgetSyncCoordinator.requestAllWidgetsUpdate(context)
     }
 }

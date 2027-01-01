@@ -34,7 +34,7 @@ object ShareTextFormatter {
             "Fuente: ${rates.sourceName}"
         }
         return buildString {
-            appendLine("Calculadora Venezuela")
+            appendLine("Kambio")
             appendLine()
             appendLine("$fromText → $toText")
             appendLine("Tasa usada: $rateLine")
@@ -51,7 +51,7 @@ object ShareTextFormatter {
         val vesUsdRate = MoneyFormatter.formatNumber(rates.usdToVes, style, decimals)
         return when (result) {
             is ChangeCalculationResult.ChangeDue -> buildString {
-                appendLine("Calculadora Venezuela")
+                appendLine("Kambio")
                 appendLine()
                 appendLine("Total: ${MoneyFormatter.formatWithCurrency(result.total, result.totalCurrency, style, decimals)}")
                 appendLine("Recibido: ${MoneyFormatter.formatWithCurrency(result.received, result.receivedCurrency, style, decimals)}")
@@ -62,7 +62,7 @@ object ShareTextFormatter {
                 append("Tasa usada: $vesUsdRate Bs/USD")
             }
             is ChangeCalculationResult.Insufficient -> buildString {
-                appendLine("Calculadora Venezuela")
+                appendLine("Kambio")
                 appendLine()
                 appendLine("Total: ${MoneyFormatter.formatWithCurrency(result.total, result.totalCurrency, style, decimals)}")
                 appendLine("Recibido: ${MoneyFormatter.formatWithCurrency(result.received, result.receivedCurrency, style, decimals)}")
@@ -73,14 +73,14 @@ object ShareTextFormatter {
                 append("Tasa usada: $vesUsdRate Bs/USD")
             }
             is ChangeCalculationResult.Exact -> buildString {
-                appendLine("Calculadora Venezuela")
+                appendLine("Kambio")
                 appendLine()
                 appendLine("Total: ${MoneyFormatter.formatWithCurrency(result.total, result.totalCurrency, style, decimals)}")
                 appendLine("Recibido: ${MoneyFormatter.formatWithCurrency(result.received, result.receivedCurrency, style, decimals)}")
                 appendLine("Pago exacto (Sin vuelto)")
                 append("Tasa usada: $vesUsdRate Bs/USD")
             }
-            else -> "Calculadora Venezuela"
+            else -> "Kambio"
         }
     }
 
@@ -98,7 +98,7 @@ object ShareTextFormatter {
     ): String {
         val vesUsdRate = MoneyFormatter.formatNumber(rates.usdToVes, style, decimals)
         return buildString {
-            appendLine("Calculadora Venezuela · $listName")
+            appendLine("Kambio · $listName")
             appendLine()
             if (items.isEmpty()) {
                 appendLine("(Lista vacía)")

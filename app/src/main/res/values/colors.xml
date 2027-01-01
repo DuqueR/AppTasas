@@ -6,6 +6,8 @@
     <color name="brand_coral">#FFFF765D</color>
     <color name="brand_surface_gray">#FFEEF2F3</color>
     <color name="brand_text_dark">#FF132238</color>
+    <color name="brand_petrol_bg">#FF08141A</color>
+    <color name="kambio_notification_accent">#FFF5A64B</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 </resources>

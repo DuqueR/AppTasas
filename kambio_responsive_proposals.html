@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kambio — Propuestas Adaptables 1:1 (Tablet 1080dp · Plegable · Teléfono)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  /* ==========================================================================
+     KAMBIO REAL DESIGN SYSTEM TOKENS (1:1 from Color.kt, Theme.kt, Spacing.kt)
+     ========================================================================== */
+  :root {
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --bg-stage: #070E12;
+    --bg-chrome: rgba(15, 26, 31, 0.90);
+    --border-chrome: rgba(154, 179, 190, 0.16);
+    --text-chrome: #F1F6F7;
+    --text-chrome-muted: #93A7B0;
+
+    --petrol-dark: #0F2E38;
+    --petrol-mid: #16404E;
+    --petrol-light: #194756;
+    --apricot: #F5A64B;
+    --apricot-bright: #FFBF73;
+    --apricot-deep: #DC8829;
+    --bcv-accent: #1A7385;
+    --green: #168F68;
+    --green-bright: #34D399;
+    --coral: #D94F3E;
+    --euro-accent: #3B74E3;
+    --btc-accent: #F7931A;
+
+    --r-card: 24px;
+    --r-subcard: 18px;
+    --r-input: 14px;
+    --r-pill: 999px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 0%, #10242D 0%, var(--bg-stage) 58%);
+    color: var(--text-chrome);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==========================================================================
+     STUDIO HEADER
+     ========================================================================== */
+  .studio-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--bg-chrome);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border-chrome);
+    padding: 10px 20px;
+  }
+  .studio-header-inner {
+    max-width: 1460px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .studio-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .studio-brand { display: flex; align-items: center; gap: 10px; }
+  .studio-brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: #F1F6F7; }
+  .studio-brand-title span { color: var(--apricot); }
+  .studio-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(245, 166, 75, 0.14);
+    border: 1px solid rgba(245, 166, 75, 0.32);
+    color: var(--apricot-bright);
+  }
+  .studio-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .studio-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-chrome-muted);
+    margin-right: 2px;
+  }
+  .seg-bar {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-chrome);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-chrome-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: #FFFFFF; }
+  .seg-btn.active {
+    background: linear-gradient(135deg, #FFCA85 0%, #F5A64B 55%, #DC8829 100%);
+    color: #FFFFFF;
+    box-shadow: 0 2px 10px rgba(245, 166, 75, 0.35);
+  }
+  .seg-btn.active-teal {
+    background: linear-gradient(135deg, #1E5D6E 0%, #16404E 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(86, 210, 228, 0.35);
+  }
+
+  /* ==========================================================================
+     PROPOSAL SUMMARY STRIP
+     ========================================================================== */
+  .proposal-strip { max-width: 1460px; margin: 12px auto 0; padding: 0 20px; }
+  .proposal-info-card {
+    background: rgba(21, 35, 42, 0.78);
+    border: 1px solid var(--border-chrome);
+    border-radius: 16px;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .proposal-info-text h2 { font-size: 14.5px; font-weight: 700; color: #FFFFFF; margin-bottom: 2px; }
+  .proposal-info-text p { font-size: 12.5px; color: var(--text-chrome-muted); line-height: 1.4; max-width: 920px; }
+  .proposal-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ptag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(86, 210, 228, 0.10);
+    border: 1px solid rgba(86, 210, 228, 0.24);
+    color: #8BE4F2;
+  }
+  .ptag.accent {
+    background: rgba(245, 166, 75, 0.14);
+    border-color: rgba(245, 166, 75, 0.34);
+    color: var(--apricot-bright);
+  }
+
+  /* ==========================================================================
+     STAGE & DEVICE BEZEL
+     ========================================================================== */
+  .stage {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 14px 20px 32px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+  .device-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .device-caption { font-size: 12.5px; font-weight: 600; color: var(--text-chrome-muted); display: flex; align-items: center; gap: 8px; }
+  .device-caption strong { color: #FFFFFF; }
+  .m3-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(86, 210, 228, 0.14);
+    color: #7AE2F2;
+  }
+  .device-bezel {
+    background: linear-gradient(145deg, #1E282D 0%, #0C1216 100%);
+    border-radius: 36px;
+    padding: 11px;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .device-bezel.tablet { border-radius: 28px; padding: 12px; }
+  .device-viewport-outer { position: relative; overflow: hidden; border-radius: 24px; background: #000; }
+  .device-bezel.tablet .device-viewport-outer { border-radius: 18px; }
+
+  /* ==========================================================================
+     REAL KAMBIO THEME VARIABLES (DARK & LIGHT 1:1)
+     ========================================================================== */
+  .android-screen {
+    transform-origin: top left;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    user-select: none;
+    background: var(--app-bg);
+    color: var(--app-on-bg);
+  }
+  .android-screen[data-app-theme="dark"] {
+    --app-bg: #0F1A1F;
+    --app-pane: #142228;
+    --app-surface: #18272E;
+    --app-surface-var: #21343D;
+    --app-outline: #2E4652;
+    --app-on-bg: #F1F6F7;
+    --app-on-surface: #F1F6F7;
+    --app-muted: #9AB3BE;
+    --app-accent-tint: #56D2E4;
+    --app-warm-tint: #F5A64B;
+    --app-source-bg: linear-gradient(135deg, #253841 0%, #1B2C34 52%, #132127 100%);
+    --app-source-border: rgba(255,255,255,0.14);
+    --app-source-shadow: 0 10px 24px rgba(0,0,0,0.40);
+    --app-pill-bg: rgba(255,255,255,0.09);
+    --app-pill-border: rgba(255,255,255,0.18);
+    --app-switch-track: rgba(24, 41, 49, 0.85);
+    --app-switch-border: rgba(255,255,255,0.16);
+    --app-switch-inactive: rgba(241,246,247,0.82);
+    --app-key-bg: #18272E;
+    --app-key-border: rgba(154,179,190,0.22);
+    --app-key-shadow: 0 2px 6px rgba(0,0,0,0.34);
+    --app-back-bg: #2A1D1B;
+    --app-back-border: rgba(217,79,62,0.52);
+    --app-back-fg: #FF9485;
+    --app-bcv-card: linear-gradient(135deg, rgba(26,115,133,0.30) 0%, rgba(24,39,46,0.92) 100%);
+    --app-bcv-border: rgba(26,115,133,0.55);
+    --app-usdt-card: linear-gradient(135deg, rgba(22,143,104,0.30) 0%, rgba(24,39,46,0.92) 100%);
+    --app-usdt-border: rgba(22,143,104,0.55);
+    --app-eur-card: linear-gradient(135deg, rgba(59,116,227,0.28) 0%, rgba(24,39,46,0.92) 100%);
+    --app-btc-card: linear-gradient(135deg, rgba(247,147,26,0.28) 0%, rgba(24,39,46,0.92) 100%);
+    --app-tools-bg: linear-gradient(90deg, rgba(245,166,75,0.20) 0%, #18272E 68%);
+    --app-tools-border: rgba(245,166,75,0.38);
+    --app-peach-card: #2A241E;
+    --app-peach-border: rgba(245,166,75,0.34);
+    --app-alt-cool: #15252C;
+    --app-alt-peach: #26211B;
+    --app-dock-bg: linear-gradient(180deg, rgba(29,48,57,0.95) 0%, rgba(16,30,37,0.98) 100%);
+    --app-dock-border: rgba(255,255,255,0.16);
+    --app-dock-inactive: rgba(200,217,224,0.82);
+    --app-rail-bg: #122027;
+    --app-drawer-bg: #111F26;
+    --app-chip-active-bg: #F5A64B;
+    --app-chip-active-fg: #FFFFFF;
+    --app-chip-subtle-bg: rgba(86,210,228,0.16);
+    --app-chip-subtle-fg: #56D2E4;
+    --app-dialog-bg: linear-gradient(180deg, #1E313A 0%, #122026 100%);
+    --app-dialog-border: rgba(120,185,205,0.26);
+    --app-tile-warm: linear-gradient(135deg, rgba(245,166,75,0.22) 0%, #192B33 100%);
+    --app-tile-cool: linear-gradient(135deg, rgba(86,210,228,0.14) 0%, #18272E 100%);
+    --app-tile-border: rgba(255,255,255,0.10);
+    --app-toggle-off: rgba(18,32,39,0.9);
+    --app-toggle-off-border: rgba(255,255,255,0.22);
+    --app-input-bg: #122026;
+    --app-bill-bg: rgba(245,166,75,0.16);
+    --app-bill-fg: #FFBF73;
+    --app-gesture: rgba(255,255,255,0.34);
+  }
+  .android-screen[data-app-theme="light"] {
+    --app-bg: #FAF4EA;
+    --app-pane: #F2E9DB;
+    --app-surface: #FFFFFF;
+    --app-surface-var: #EFE6D6;
+    --app-outline: #E2D5C2;
+    --app-on-bg: #122A33;
+    --app-on-surface: #122A33;
+    --app-muted: #546B73;
+    --app-accent-tint: #16404E;
+    --app-warm-tint: #CC7A1F;
+    --app-source-bg: linear-gradient(135deg, #FFFFFF 0%, #FFFBF5 54%, #F4E9D8 100%);
+    --app-source-border: rgba(22,64,78,0.14);
+    --app-source-shadow: 0 10px 24px rgba(18,42,51,0.10);
+    --app-pill-bg: rgba(255,255,255,0.92);
+    --app-pill-border: rgba(22,64,78,0.14);
+    --app-switch-track: #EFE6D6;
+    --app-switch-border: rgba(22,64,78,0.14);
+    --app-switch-inactive: #546B73;
+    --app-key-bg: #FFFFFF;
+    --app-key-border: rgba(226,213,194,0.85);
+    --app-key-shadow: 0 2px 5px rgba(18,42,51,0.08);
+    --app-back-bg: #FCE6E3;
+    --app-back-border: rgba(217,79,62,0.40);
+    --app-back-fg: #C03C2C;
+    --app-bcv-card: linear-gradient(135deg, #D9EEF2 0%, #EDF8FA 100%);
+    --app-bcv-border: rgba(26,115,133,0.34);
+    --app-usdt-card: linear-gradient(135deg, #D7F2E8 0%, #ECFBF5 100%);
+    --app-usdt-border: rgba(22,143,104,0.34);
+    --app-eur-card: linear-gradient(135deg, #DCE8FD 0%, #EEF4FF 100%);
+    --app-btc-card: linear-gradient(135deg, #FCEAD4 0%, #FFF5E8 100%);
+    --app-tools-bg: linear-gradient(90deg, #FBEAD2 0%, #FFFFFF 70%);
+    --app-tools-border: rgba(245,166,75,0.45);
+    --app-peach-card: #FDF2E3;
+    --app-peach-border: rgba(245,166,75,0.38);
+    --app-alt-cool: #F4F8F9;
+    --app-alt-peach: #FDF3E6;
+    --app-dock-bg: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(244,235,221,0.98) 100%);
+    --app-dock-border: rgba(22,64,78,0.14);
+    --app-dock-inactive: #546B73;
+    --app-rail-bg: #FFFFFF;
+    --app-drawer-bg: #F6EFE3;
+    --app-chip-active-bg: #16404E;
+    --app-chip-active-fg: #FFFFFF;
+    --app-chip-subtle-bg: rgba(22,64,78,0.11);
+    --app-chip-subtle-fg: #16404E;
+    --app-dialog-bg: linear-gradient(180deg, #FFFFFF 0%, #FAF3E8 100%);
+    --app-dialog-border: rgba(22,64,78,0.14);
+    --app-tile-warm: linear-gradient(135deg, #FCEBD4 0%, #FFFFFF 100%);
+    --app-tile-cool: linear-gradient(135deg, #E2F1F4 0%, #FFFFFF 100%);
+    --app-tile-border: rgba(22,64,78,0.10);
+    --app-toggle-off: #E8DECE;
+    --app-toggle-off-border: rgba(22,64,78,0.18);
+    --app-input-bg: #FFFFFF;
+    --app-bill-bg: #FBEBD4;
+    --app-bill-fg: #B86510;
+    --app-gesture: rgba(18,42,51,0.28);
+  }
+
+  /* ==========================================================================
+     ANDROID SHELL CHROME (Status Bar, Nav Rail, Permanent Drawer, Floating Dock)
+     ========================================================================== */
+  .status-bar {
+    height: 26px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--app-on-bg);
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .gesture-bar { height: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 5; }
+  .gesture-pill { width: 112px; height: 4px; border-radius: 999px; background: var(--app-gesture); }
+
+  .app-shell { flex: 1; min-height: 0; display: flex; flex-direction: row; position: relative; }
+  .app-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+
+  /* Floating Pill Nav Bar (Phones < 600dp) */
+  .floating-nav-wrap { padding: 4px 16px 6px; display: flex; justify-content: center; flex-shrink: 0; z-index: 10; }
+  .floating-nav-dock {
+    width: 100%; max-width: 420px; height: 60px; border-radius: 999px;
+    background: var(--app-dock-bg); border: 1px solid var(--app-dock-border);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.34); padding: 4px; display: flex; align-items: stretch;
+  }
+  .nav-tab {
+    flex: 1; border: none; background: transparent; border-radius: 999px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--app-dock-inactive); cursor: pointer; font-family: var(--font-sans);
+  }
+  .nav-tab span { font-size: 10.5px; line-height: 12px; font-weight: 500; }
+  .nav-tab.active {
+    background: linear-gradient(135deg, #FFCA85 0%, #F5A64B 52%, #DC8829 100%);
+    color: #FFFFFF; box-shadow: 0 0 18px rgba(245,166,75,0.42);
+  }
+  .nav-tab.active span { font-weight: 700; }
+
+  /* Compact M3 Navigation Rail (Foldable 720dp & Tablet Options A/C) */
+  .nav-rail {
+    width: 78px;
+    background: var(--app-rail-bg);
+    border-right: 1px solid var(--app-outline);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 6px 14px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .rail-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #194756 0%, #0F2E38 100%);
+    border: 1px solid rgba(245,166,75,0.40);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin-bottom: 6px;
+  }
+  .rail-logo span { color: var(--apricot); }
+  .rail-item {
+    width: 64px; padding: 5px 4px; border: none; background: transparent;
+    color: var(--app-muted); display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; font-family: var(--font-sans);
+  }
+  .rail-pill { width: 54px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+  .rail-item.active .rail-pill {
+    background: linear-gradient(135deg, #FFCA85 0%, #F5A64B 55%, #DC8829 100%);
+    color: #FFFFFF; box-shadow: 0 3px 12px rgba(245,166,75,0.34);
+  }
+  .rail-item.active { color: var(--app-on-surface); font-weight: 700; }
+  .rail-item span { font-size: 10.5px; }
+  .rail-spacer { flex: 1; }
+  .rail-fab {
+    width: 48px; height: 48px; border-radius: 16px; border: 1px solid var(--app-tools-border);
+    background: var(--app-tools-bg); color: var(--app-warm-tint);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative;
+  }
+
+  /* Permanent Banking Navigation Drawer (Option B on 1080dp Tablet — Wise/Revolut style) */
+  .perm-drawer {
+    width: 218px;
+    background: var(--app-drawer-bg);
+    border-right: 1px solid var(--app-outline);
+    padding: 14px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .drawer-brand { padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .drawer-section-lbl {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--app-muted); padding: 8px 10px 4px;
+  }
+  .drawer-item {
+    width: 100%; height: 40px; padding: 0 12px; border: none; border-radius: 999px;
+    background: transparent; color: var(--app-muted); font-family: var(--font-sans);
+    font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; text-align: left;
+  }
+  .drawer-item:hover { background: rgba(128,160,175,0.10); color: var(--app-on-surface); }
+  .drawer-item.active {
+    background: linear-gradient(135deg, #FFCA85 0%, #F5A64B 55%, #DC8829 100%);
+    color: #FFFFFF; font-weight: 700; box-shadow: 0 4px 12px rgba(245,166,75,0.32);
+  }
+  .drawer-tool-btn {
+    width: 100%; height: 34px; padding: 0 10px; border: none; border-radius: 10px;
+    background: transparent; color: var(--app-on-surface); font-family: var(--font-sans);
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .drawer-tool-btn:hover { background: rgba(245,166,75,0.12); }
+  .drawer-tool-btn.active-tool { background: rgba(245,166,75,0.18); color: var(--app-warm-tint); }
+  .drawer-tool-left { display: flex; align-items: center; gap: 8px; }
+  .drawer-footer-rates {
+    margin-top: auto;
+    background: var(--app-surface);
+    border: 1px solid var(--app-outline);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* ==========================================================================
+     REAL KAMBIO SHARED COMPONENTS
+     ========================================================================== */
+  .k-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px 6px 16px; flex-shrink: 0; width: 100%; margin: 0 auto;
+  }
+  .k-topbar.tablet-bar { padding: 6px 20px 6px 20px; }
+  .k-brand-word { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; line-height: 25px; }
+  .k-brand-word .bio { color: var(--app-warm-tint); }
+  .k-status-line { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+  .k-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--apricot); box-shadow: 0 0 8px rgba(245,166,75,0.7); }
+  .k-subtitle { font-size: 11.5px; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .k-icon-row { display: flex; align-items: center; gap: 2px; }
+  .k-icon-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent;
+    color: var(--app-muted); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .k-icon-btn.warm { color: var(--app-warm-tint); }
+  .k-icon-btn.coral { color: var(--coral); }
+  .k-icon-btn.teal { color: var(--app-accent-tint); }
+  .k-screen-title { font-size: 19px; font-weight: 700; letter-spacing: -0.25px; color: var(--app-on-bg); line-height: 23px; }
+
+  .petrol-hero {
+    background: linear-gradient(135deg, #194756 0%, #16404E 50%, #0F2E38 100%);
+    border: 1.2px solid rgba(255,255,255,0.22);
+    border-radius: var(--r-card);
+    box-shadow: 0 12px 28px rgba(15, 46, 56, 0.36);
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+  }
+  .sculpted-source {
+    background: var(--app-source-bg);
+    border: 1.2px solid var(--app-source-border);
+    border-radius: var(--r-card);
+    box-shadow: var(--app-source-shadow);
+    color: var(--app-on-surface);
+  }
+  .tonal-pane {
+    background: var(--app-pane);
+    border: 1px solid var(--app-outline);
+    border-radius: var(--r-card);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .k-card { background: var(--app-surface); border: 1px solid var(--app-outline); border-radius: var(--r-card); padding: 14px 16px; }
+  .k-subcard { background: var(--app-surface); border: 1px solid var(--app-outline); border-radius: var(--r-subcard); padding: 12px 14px; }
+  .k-subcard.peach { background: var(--app-peach-card); border-color: var(--app-peach-border); }
+
+  .currency-selector-wrap { display: flex; align-items: center; gap: 8px; }
+  .currency-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px;
+    border-radius: 999px; background: var(--app-pill-bg); border: 1px solid var(--app-pill-border);
+    color: var(--app-on-surface); font-size: 13.5px; font-weight: 700;
+  }
+  .currency-pill.on-hero { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.30); color: #FFFFFF; }
+
+  .liquid-switch {
+    display: inline-flex; align-items: stretch; height: 40px; padding: 3px; border-radius: 999px;
+    background: var(--app-switch-track); border: 1px solid var(--app-switch-border); gap: 2px;
+  }
+  .liquid-switch.on-hero { width: 126px; background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.30); }
+  .liquid-switch.full { width: 100%; height: 44px; }
+  .liquid-switch.tall { width: 100%; height: 50px; }
+  .ls-opt {
+    flex: 1; border: none; background: transparent; border-radius: 999px;
+    color: var(--app-switch-inactive); font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; padding: 0 10px;
+  }
+  .liquid-switch.on-hero .ls-opt { color: rgba(255,255,255,0.88); }
+  .ls-opt.active {
+    background: linear-gradient(135deg, #FFCA85 0%, #F5A64B 55%, #DC8829 100%);
+    color: #FFFFFF !important; font-weight: 700; box-shadow: 0 2px 10px rgba(245,166,75,0.38);
+  }
+  .ls-sub { font-size: 10px; opacity: 0.9; font-weight: 500; }
+
+  .liquid-toggle { width: 52px; height: 28px; border-radius: 999px; padding: 3px; display: flex; align-items: center; flex-shrink: 0; }
+  .liquid-toggle.on { background: linear-gradient(90deg, #F5A64B, #C86D14); border: 1px solid rgba(255,191,115,0.8); justify-content: flex-end; }
+  .liquid-toggle.off { background: var(--app-toggle-off); border: 1px solid var(--app-toggle-off-border); justify-content: flex-start; }
+  .liquid-toggle-knob { width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+
+  .apricot-cta {
+    height: 44px; padding: 0 18px; border: none; border-radius: 999px; background: var(--apricot);
+    color: #FFFFFF; font-family: var(--font-sans); font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; white-space: nowrap;
+  }
+  .apricot-cta.full { width: 100%; height: 46px; font-size: 13.5px; }
+  .outlined-cta {
+    height: 44px; padding: 0 16px; border-radius: 999px; background: transparent;
+    border: 1px solid var(--app-outline); color: var(--app-on-surface); font-family: var(--font-sans);
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; white-space: nowrap;
+  }
+  .outlined-cta.full { width: 100%; height: 46px; font-size: 13.5px; }
+
+  /* Tickers & Sparklines */
+  .ticker-carousel { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; }
+  .ticker-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ticker-row.cols-4 { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ticker-card { border-radius: var(--r-subcard); padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+  .ticker-card.bcv { background: var(--app-bcv-card); border: 1px solid var(--app-bcv-border); }
+  .ticker-card.usdt { background: var(--app-usdt-card); border: 1px solid var(--app-usdt-border); }
+  .ticker-card.eur { background: var(--app-eur-card); border: 1px solid rgba(59,116,227,0.45); }
+  .ticker-card.btc { background: var(--app-btc-card); border: 1px solid rgba(247,147,26,0.45); }
+  .ticker-card.active-kpi { box-shadow: 0 0 0 1.8px var(--apricot); }
+  .ticker-top { display: flex; align-items: center; justify-content: space-between; }
+  .ticker-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .ticker-val-row { display: flex; align-items: center; gap: 5px; }
+  .ticker-price { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delta-pill { font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 999px; background: rgba(22,143,104,0.22); color: var(--green-bright); }
+  [data-app-theme="light"] .delta-pill { color: var(--green); background: rgba(22,143,104,0.14); }
+  .carousel-dots { display: flex; gap: 5px; align-items: center; }
+  .cdot { width: 5px; height: 4px; border-radius: 999px; background: var(--app-muted); opacity: 0.3; }
+  .cdot.active { width: 16px; background: var(--bcv-accent); opacity: 1; }
+
+  /* Converter Stack (Vertical) & Side-by-Side (Horizontal Tablet B) */
+  .converter-stack { flex: 0.92; min-height: 0; max-height: 274px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .converter-stack.fixed-h { flex: none; height: 248px; max-height: 248px; }
+  .converter-horiz {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative;
+    height: 146px; flex-shrink: 0;
+  }
+  .converter-card-slot {
+    flex: 1; min-height: 86px; padding: 12px 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .conv-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rate-pair-txt { font-size: 11px; font-weight: 500; color: var(--app-muted); white-space: nowrap; }
+  .money-big { font-size: 34px; font-weight: 700; letter-spacing: -0.9px; text-align: right; line-height: 1.06; font-variant-numeric: tabular-nums; }
+  .swap-orb {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #FFBF73 0%, #F5A64B 52%, #C86D14 100%);
+    border: 3.5px solid var(--app-bg); box-shadow: 0 8px 20px rgba(245,166,75,0.48);
+    display: flex; align-items: center; justify-content: center; color: #FFFFFF; cursor: pointer; z-index: 4;
+  }
+  .swap-orb:active { transform: translate(-50%, -50%) scale(0.92); }
+  .swap-orb.horiz svg { transform: rotate(90deg); }
+
+  /* Tools Launcher Pill & Quick Equivalents */
+  .tools-pill {
+    flex-shrink: 0; border-radius: var(--r-subcard); background: var(--app-tools-bg);
+    border: 1.2px solid var(--app-tools-border); padding: 8px 12px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 52px;
+  }
+  .tools-icon-box { width: 34px; height: 34px; border-radius: 11px; background: rgba(245,166,75,0.22); color: var(--app-warm-tint); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tools-texts { flex: 1; min-width: 0; }
+  .tools-title { font-size: 13.5px; font-weight: 700; color: var(--app-on-surface); }
+  .tools-sub { font-size: 11px; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coral-badge { font-size: 10px; font-weight: 700; background: var(--coral); color: #fff; padding: 2px 7px; border-radius: 999px; }
+
+  /* Tactile Keypad — ALWAYS ERGONOMIC HORIZONTAL PILLS */
+  .keypad-grid {
+    flex: 1.08; min-height: 0; max-height: 292px;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, minmax(44px, 64px));
+    gap: 9px 10px; align-content: stretch;
+  }
+  .keypad-grid.tablet-pad {
+    flex: 1; max-height: 276px;
+    grid-template-rows: repeat(4, minmax(52px, 62px));
+    gap: 10px 10px;
+  }
+  .keypad-grid.med-pad {
+    flex: none; max-height: none;
+    grid-template-rows: repeat(4, 56px);
+    gap: 10px 12px;
+  }
+  .keypad-grid.compact-pad {
+    max-height: 210px;
+    grid-template-rows: repeat(4, minmax(44px, 48px));
+    gap: 6px 10px;
+  }
+  .k-key {
+    border-radius: 999px; background: var(--app-key-bg); border: 1px solid var(--app-key-border);
+    box-shadow: var(--app-key-shadow); color: var(--app-on-surface);
+    font-family: var(--font-sans); font-size: 21px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    height: 100%; max-height: 66px; transition: transform 0.1s ease;
+  }
+  .k-key:active { transform: scale(0.94); }
+  .k-key.backspace { background: var(--app-back-bg); border-color: var(--app-back-border); color: var(--app-back-fg); }
+
+  .quick-amounts-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex-shrink: 0; }
+  .quick-amt-pill {
+    height: 36px; border-radius: 999px; background: var(--app-surface-var);
+    border: 1px solid var(--app-outline); color: var(--app-on-surface);
+    font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .quick-amt-pill:hover { border-color: var(--apricot); color: var(--app-warm-tint); }
+
+  /* Quick Equivalents Grid (Tablet Context Widget) */
+  .equiv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .equiv-box {
+    background: var(--app-surface-var); border: 1px solid var(--app-outline);
+    border-radius: 12px; padding: 8px 10px; cursor: pointer;
+  }
+  .equiv-box:hover { border-color: var(--apricot); }
+  .equiv-top { font-size: 11px; font-weight: 700; color: var(--app-warm-tint); }
+  .equiv-val { font-size: 12.5px; font-weight: 700; color: var(--app-on-surface); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* ==========================================================================
+     LAYOUT CONTAINERS ACROSS COMPACT / MEDIUM / TABLET 1080dp
+     ========================================================================== */
+  .home-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 16px 10px; gap: 10px; width: 100%; margin: 0 auto; }
+  .home-body.compact { gap: 7px; padding: 2px 16px 8px; }
+  .home-body.compact .converter-stack { gap: 8px; max-height: 210px; }
+  .home-body.compact .converter-card-slot { padding: 8px 14px; min-height: 82px; }
+  .home-body.compact .money-big { font-size: 28px; }
+  .home-body.medium-portrait { max-width: 616px; justify-content: center; gap: 12px; padding: 8px 20px 16px; }
+
+  /* Tablet 1080dp Full-Height Workspace Shells (ZERO dead vertical voids!) */
+  .tablet-workspace {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+  .tablet-split {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+  }
+  .pane-col {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pane-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scrollbar-width: thin;
+  }
+  .pane-scroll::-webkit-scrollbar { width: 4px; }
+  .pane-scroll::-webkit-scrollbar-thumb { background: rgba(154,179,190,0.28); border-radius: 99px; }
+
+  .scroll-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 20px; scrollbar-width: thin; }
+  .scroll-body::-webkit-scrollbar { width: 4px; }
+  .scroll-body::-webkit-scrollbar-thumb { background: rgba(154,179,190,0.28); border-radius: 99px; }
+
+  .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .grid-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
+  .grid-4col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: stretch; }
+  .compact-stack { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .medium-wrap { max-width: 640px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Market / History / Settings / Mixed specifics */
+  .asset-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+  .asset-chip { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px; border-radius: var(--r-input); background: var(--app-surface); border: 1px solid var(--app-outline); color: var(--app-muted); font-size: 12.5px; font-weight: 600; flex-shrink: 0; cursor: pointer; }
+  .asset-chip.active { background: rgba(26,115,133,0.18); border: 1.4px solid var(--bcv-accent); color: var(--app-on-surface); font-weight: 700; }
+  .period-bar { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,0.10); }
+  .period-bar.full { display: flex; width: 100%; }
+  .period-pill { flex: 1; height: 34px; padding: 0 12px; border: none; border-radius: 9px; background: transparent; color: rgba(255,255,255,0.78); font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .period-pill.active { background: var(--apricot); color: #fff; font-weight: 700; box-shadow: 0 2px 8px rgba(245,166,75,0.35); }
+  .stat-3-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hero-stat-box { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 8px 10px; }
+  .hero-stat-lbl { font-size: 10.5px; color: rgba(255,255,255,0.72); }
+  .hero-stat-val { font-size: 13.5px; font-weight: 700; color: #fff; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .progress-track { width: 100%; height: 7px; border-radius: 999px; background: rgba(86,210,228,0.22); overflow: hidden; }
+  .progress-fill-coral { height: 100%; border-radius: 999px; background: var(--coral); }
+  .progress-fill-apricot { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F5A64B, #FFBF73); }
+
+  .ref-row-card { background: var(--app-surface); border: 1px solid var(--app-outline); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ref-row-card.selected { border-color: var(--apricot); border-width: 1.4px; }
+  .daily-row { border-radius: 14px; padding: 9px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--app-outline); background: var(--app-alt-cool); }
+  .daily-row.peach { background: var(--app-alt-peach); border-color: var(--app-peach-border); }
+  .cal-badge { width: 38px; height: 40px; border-radius: 11px; background: rgba(245,166,75,0.16); border: 1px solid rgba(245,166,75,0.34); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cal-day { font-size: 13px; font-weight: 800; line-height: 1; color: var(--app-on-surface); }
+  .cal-mon { font-size: 8.5px; font-weight: 700; color: var(--app-warm-tint); margin-top: 2px; }
+
+  .pill-row { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .pill-wrap { display: flex; gap: 7px; flex-wrap: wrap; }
+  .hist-pill { height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--app-outline); background: var(--app-surface); color: var(--app-muted); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+  .hist-pill.active { background: var(--app-chip-active-bg); color: var(--app-chip-active-fg); border-color: transparent; font-weight: 700; }
+  .hist-pill.subtle-active { background: var(--app-chip-subtle-bg); color: var(--app-chip-subtle-fg); border-color: var(--app-chip-subtle-fg); font-weight: 700; }
+  .dual-flags { width: 46px; height: 28px; position: relative; flex-shrink: 0; }
+  .dual-flags .f1 { position: absolute; left: 0; top: 0; }
+  .dual-flags .f2 { position: absolute; right: 0; top: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--app-surface); }
+  .k-subcard.peach .dual-flags .f2 { box-shadow: 0 0 0 2px var(--app-peach-card); }
+  .hist-card-actions { display: flex; justify-content: space-between; padding-top: 8px; margin-top: 9px; border-top: 1px solid rgba(128,160,175,0.22); font-size: 11px; font-weight: 600; color: var(--app-muted); }
+  .hist-act { display: inline-flex; align-items: center; gap: 4px; }
+
+  .settings-group-title { font-size: 13.5px; font-weight: 700; color: var(--app-warm-tint); margin-bottom: 8px; }
+  .settings-row { display: flex; align-items: center; gap: 11px; padding: 7px 0; }
+  .settings-row + .settings-row { border-top: 1px solid rgba(128,160,175,0.22); margin-top: 3px; padding-top: 10px; }
+  .settings-icon-box { width: 36px; height: 36px; border-radius: 11px; background: rgba(86,210,228,0.14); color: var(--app-accent-tint); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .settings-icon-box.warm { background: rgba(245,166,75,0.18); color: var(--app-warm-tint); }
+  .settings-icon-box.coral { background: rgba(217,79,62,0.18); color: var(--coral); }
+  .settings-cat-btn {
+    width: 100%; border: 1px solid transparent; border-radius: 16px; background: transparent;
+    padding: 10px 12px; display: flex; align-items: center; gap: 11px; cursor: pointer; text-align: left;
+    color: var(--app-on-surface); font-family: var(--font-sans);
+  }
+  .settings-cat-btn:hover { background: rgba(128,160,175,0.09); }
+  .settings-cat-btn.active { background: var(--app-surface); border-color: var(--apricot); box-shadow: 0 4px 12px rgba(0,0,0,0.16); }
+  .settings-strip { background: var(--app-surface-var); border-radius: 14px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 4px; }
+  .filter-chip-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 8px; }
+  .m3-chip { height: 36px; border-radius: 10px; border: 1px solid var(--app-outline); background: transparent; color: var(--app-muted); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .m3-chip.on { background: rgba(245,166,75,0.18); border-color: var(--apricot); color: var(--app-on-surface); font-weight: 700; }
+
+  .m3-input { width: 100%; height: 46px; border-radius: var(--r-input); border: 1.2px solid var(--app-outline); background: var(--app-input-bg); padding: 0 13px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; color: var(--app-on-surface); font-variant-numeric: tabular-nums; }
+  .bills-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .bill-pill { height: 36px; border-radius: 999px; background: var(--app-bill-bg); border: 1px solid rgba(245,166,75,0.35); color: var(--app-bill-fg); font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  .receipt-line { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; padding: 6px 0; border-bottom: 1px dashed rgba(154,179,190,0.22); }
+  .receipt-line:last-child { border-bottom: none; padding-bottom: 0; }
+
+  /* Bento Tool Mini-Tiles (Tablet Inline Tools Grid) */
+  .bento-tools-3x2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; }
+  .mini-tool-tile {
+    border-radius: 14px; padding: 9px 10px; border: 1px solid var(--app-tile-border);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px; cursor: pointer;
+  }
+  .mini-tool-tile.warm { background: var(--app-tile-warm); }
+  .mini-tool-tile.cool { background: var(--app-tile-cool); }
+  .mini-tool-tile:hover { border-color: var(--apricot); }
+
+  /* Elevated Modal */
+  .modal-scrim { position: absolute; inset: 0; background: rgba(7, 16, 22, 0.74); display: flex; align-items: center; justify-content: center; padding: 20px 16px; z-index: 30; }
+  .elevated-dialog { width: 100%; background: var(--app-dialog-bg); border: 1.3px solid var(--app-dialog-border); border-radius: var(--r-card); box-shadow: 0 24px 60px rgba(0,0,0,0.55); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .dialog-divider { height: 1px; background: var(--app-dialog-border); opacity: 0.55; }
+  .bento-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .bento-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .tool-tile { border-radius: var(--r-subcard); padding: 14px; border: 1px solid var(--app-tile-border); display: flex; flex-direction: column; gap: 10px; min-height: 98px; cursor: pointer; }
+  .tool-tile.warm { background: var(--app-tile-warm); }
+  .tool-tile.cool { background: var(--app-tile-cool); }
+</style>
+</head>
+<body>
+
+<header class="studio-header">
+  <div class="studio-header-inner">
+    <div class="studio-top-row">
+      <div class="studio-brand">
+        <div class="studio-brand-title">Kam<span>bio</span></div>
+        <span class="studio-badge">Diseño Real Multi-Dispositivo · Tablet 1080dp Rediseñada</span>
+      </div>
+      <div class="studio-actions">
+        <div class="seg-bar" id="themeToggle">
+          <button class="seg-btn active" data-theme-val="dark">Oscuro</button>
+          <button class="seg-btn" data-theme-val="light">Claro</button>
+        </div>
+        <div class="seg-bar" id="compareToggle">
+          <button class="seg-btn active-teal" data-compare-val="single">Vista Individual</button>
+          <button class="seg-btn" data-compare-val="compare">Comparar A · B · C</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-controls-row">
+      <div class="ctrl-group" id="proposalSelector">
+        <span class="ctrl-label">Propuesta</span>
+        <div class="seg-bar">
+          <button class="seg-btn active" data-prop="A">A · Estación M3 (Rail + Paneles ★)</button>
+          <button class="seg-btn" data-prop="B">B · Consola Bancaria (Sidebar + De⇄A)</button>
+          <button class="seg-btn" data-prop="C">C · Tablero Modular Bento</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group" id="deviceSelector">
+        <span class="ctrl-label">Dispositivo</span>
+        <div class="seg-bar">
+          <button class="seg-btn" data-dev="compact">Compacto 360dp</button>
+          <button class="seg-btn" data-dev="tall">Alto 393dp</button>
+          <button class="seg-btn" data-dev="fold">Plegable 720dp</button>
+          <button class="seg-btn active" data-dev="tablet">Tablet 1080dp</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group" id="screenSelector">
+        <span class="ctrl-label">Pantalla</span>
+        <div class="seg-bar">
+          <button class="seg-btn active" data-scr="home">Inicio</button>
+          <button class="seg-btn" data-scr="market">Tasas</button>
+          <button class="seg-btn" data-scr="history">Historial</button>
+          <button class="seg-btn" data-scr="settings">Ajustes</button>
+          <button class="seg-btn" data-scr="mixed">Pagos Mixtos</button>
+          <button class="seg-btn" data-scr="modal">Modales</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="proposal-strip">
+  <div class="proposal-info-card" id="proposalInfo"></div>
+</div>
+
+<main class="stage" id="stage"></main>
+
+<script>
+const FLAGS = {
+  USD: (sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" style="border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,0.12)"><clipPath id="cUS${sz}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#cUS${sz})"><rect width="32" height="32" fill="#FFFFFF"/><rect y="0" width="32" height="3" fill="#C81E32"/><rect y="5.8" width="32" height="3" fill="#C81E32"/><rect y="11.6" width="32" height="3" fill="#C81E32"/><rect y="17.4" width="32" height="3" fill="#C81E32"/><rect y="23.2" width="32" height="3" fill="#C81E32"/><rect y="29" width="32" height="3" fill="#C81E32"/><rect width="16.6" height="17.4" fill="#1A346B"/><circle cx="6" cy="6.2" r="1" fill="#fff"/><circle cx="10" cy="6.2" r="1" fill="#fff"/><circle cx="14" cy="6.2" r="1" fill="#fff"/><circle cx="6" cy="10.2" r="1" fill="#fff"/><circle cx="10" cy="10.2" r="1" fill="#fff"/><circle cx="14" cy="10.2" r="1" fill="#fff"/><circle cx="6" cy="14.2" r="1" fill="#fff"/><circle cx="10" cy="14.2" r="1" fill="#fff"/><circle cx="14" cy="14.2" r="1" fill="#fff"/></g></svg>`,
+  VES: (sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" style="border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,0.12)"><clipPath id="cVE${sz}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#cVE${sz})"><rect y="0" width="32" height="11" fill="#F7C927"/><rect y="10.6" width="32" height="11" fill="#0E3386"/><rect y="21.3" width="32" height="11" fill="#CF142B"/><circle cx="10.2" cy="17.2" r="1.05" fill="#fff"/><circle cx="11.7" cy="15.5" r="1.05" fill="#fff"/><circle cx="13.7" cy="14.4" r="1.05" fill="#fff"/><circle cx="16" cy="14" r="1.05" fill="#fff"/><circle cx="18.3" cy="14.4" r="1.05" fill="#fff"/><circle cx="20.3" cy="15.5" r="1.05" fill="#fff"/><circle cx="21.8" cy="17.2" r="1.05" fill="#fff"/></g></svg>`,
+  USDT: (sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" style="border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,0.22)"><defs><linearGradient id="gT" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2ED1A0"/><stop offset="100%" stop-color="#198A67"/></linearGradient></defs><circle cx="16" cy="16" r="16" fill="url(#gT)"/><ellipse cx="16" cy="15" rx="8.6" ry="2.6" fill="none" stroke="#fff" stroke-width="2.1"/><line x1="9.2" y1="9.6" x2="22.8" y2="9.6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="16" y1="9.6" x2="16" y2="23.6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  EUR: (sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" style="border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,0.12)"><circle cx="16" cy="16" r="16" fill="#003399"/>${Array.from({length: 12}, (_, i) => { const a = (i * 30) * Math.PI / 180; return `<circle cx="${(16 + 9.6 * Math.cos(a)).toFixed(1)}" cy="${(16 + 9.6 * Math.sin(a)).toFixed(1)}" r="1.2" fill="#FFCC00"/>`; }).join('')}</svg>`,
+  BTC: (sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" style="border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,0.22)"><defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFB43B"/><stop offset="100%" stop-color="#E67700"/></linearGradient></defs><circle cx="16" cy="16" r="16" fill="url(#gB)"/><text x="16" y="21.5" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="DM Sans, sans-serif" transform="rotate(-7 16 16)">₿</text></svg>`
+};
+
+const ICONS = {
+  home: (filled) => filled
+    ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`
+    : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`,
+  chart: () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="16 7 21 7 21 12"/></svg>`,
+  history: () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>`,
+  settings: () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  bookmark: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+  share: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>`,
+  refresh: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>`,
+  swap: () => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>`,
+  apps: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="9.5" y="3" width="5" height="5" rx="1.2"/><rect x="16" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="9.5" width="5" height="5" rx="1.2"/><rect x="3" y="16" width="5" height="5" rx="1.2"/><rect x="9.5" y="16" width="5" height="5" rx="1.2"/><rect x="16" y="16" width="5" height="5" rx="1.2"/></svg>`,
+  backspace: () => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>`,
+  chevRight: () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  chevDown: () => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+  bell: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>`,
+  calc: () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>`,
+  calendar: () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  trash: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`,
+  back: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+  copy: () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  close: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  wallet: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="16.5" cy="14" r="1.5"/></svg>`,
+  groups: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  payments: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`,
+  qr: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
+  bag: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+  palette: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/></svg>`,
+  currency: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"/><line x1="12" y1="6" x2="12" y2="18"/></svg>`,
+  shield: () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+};
+
+const STATE = {
+  proposal: 'A',
+  device: 'tablet',   // Opens directly on Tablet 1080dp so user immediately sees the redesigned tablet views!
+  screen: 'home',
+  appTheme: 'dark',
+  compare: false,
+  inputStr: '100',
+  isUsdt: false,
+  swapped: false,
+  marketPeriod: '30D',
+  settingsCat: 'rates', // Interactive List-Detail category for Proposal A Settings
+  rates: { BCV: 58.40, USDT: 64.20 }
+};
+
+const DEVICES = {
+  compact: { name: 'Teléfono Compacto', w: 360, h: 640, isTablet: false, m3Class: 'M3 Compact' },
+  tall:    { name: 'Teléfono Alto',     w: 393, h: 852, isTablet: false, m3Class: 'M3 Compact' },
+  fold:    { name: 'Plegable Abierto',  w: 720, h: 840, isTablet: true,  m3Class: 'M3 Medium'  },
+  tablet:  { name: 'Tablet Horizontal', w: 1080, h: 720, isTablet: true, m3Class: 'M3 Expanded' }
+};
+
+const PROPOSALS = {
+  A: {
+    title: 'Propuesta A (Estándar M3 Adaptive) — Navigation Rail + Paneles Canónicos de Altura Completa',
+    desc: 'Basada en Google Material 3 Large Screens (Supporting-Pane & List-Detail). En Tablet 1080dp cada pantalla ocupa el 100% del alto con contenedores tonales redondeados: Inicio combina barra de 4 tasas + conversor + equivalencias/brecha a la izquierda y panel de teclado + acciones a la derecha; Ajustes usa List-Detail real; Historial y Pagos Mixtos anclan su panel de control/recibo sin huecos.',
+    tags: ['M3 Supporting-Pane', 'List-Detail en Ajustes', 'Cero huecos muertos', 'Botones acotados']
+  },
+  B: {
+    title: 'Propuesta B (Consola Bancaria · Wise / Revolut) — Barra Lateral Permanente + Conversor Horizontal De ⇄ A',
+    desc: 'En Tablet 1080dp usa un Permanent Navigation Drawer (218dp) con la marca, tasas en vivo y accesos directos a las 6 herramientas (sin abrir modal). El área principal (862dp) luce un conversor horizontal De ⇄ A lado a lado arriba, con gráfica de tendencia 7D + mercado 2×2 a la izquierda y teclado táctil a la derecha.',
+    tags: ['Sidebar 218dp permanente', 'Conversor De ⇄ A horizontal', 'Gráfica 7D en Inicio', 'Herramientas en 1 toque']
+  },
+  C: {
+    title: 'Propuesta C (Tablero Modular Bento · Apple Stocks / Fintech) — Cuadrícula Geométrica 12 Columnas',
+    desc: 'En Tablet 1080dp organiza cada pantalla como un tablero Bento simétrico de altura completa sin scroll innecesario: en Inicio conviven el conversor, brecha BCV/USDT, mercado 2×2, teclado táctil y las 6 herramientas en cuadrícula 3×2 en una sola vista balanceada.',
+    tags: ['Bento 12 columnas', 'Todo visible sin scroll', 'Herramientas 3×2 en Inicio', 'Simetría editorial']
+  }
+};
+
+function fmtVe(n, dec = 2) {
+  return n.toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function miniSparkline(color, points) {
+  return `<svg width="36" height="15" viewBox="0 0 38 16"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${points}"/></svg>`;
+}
+function heroChartSvg(h) {
+  return `<svg width="100%" height="${h}" viewBox="0 0 360 ${h}" preserveAspectRatio="none" style="display:block">
+    <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5A64B" stop-opacity="0.38"/><stop offset="100%" stop-color="#F5A64B" stop-opacity="0.02"/></linearGradient></defs>
+    <line x1="0" y1="${(h*0.20).toFixed(0)}" x2="360" y2="${(h*0.20).toFixed(0)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 4"/>
+    <line x1="0" y1="${(h*0.52).toFixed(0)}" x2="360" y2="${(h*0.52).toFixed(0)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 4"/>
+    <line x1="0" y1="${(h*0.84).toFixed(0)}" x2="360" y2="${(h*0.84).toFixed(0)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 4"/>
+    <path d="M0,${(h*0.78).toFixed(0)} C40,${(h*0.75).toFixed(0)} 72,${(h*0.62).toFixed(0)} 115,${(h*0.59).toFixed(0)} C156,${(h*0.55).toFixed(0)} 185,${(h*0.42).toFixed(0)} 230,${(h*0.37).toFixed(0)} C272,${(h*0.32).toFixed(0)} 312,${(h*0.26).toFixed(0)} 350,${(h*0.16).toFixed(0)} L350,${h} L0,${h} Z" fill="url(#areaGrad)"/>
+    <path d="M0,${(h*0.78).toFixed(0)} C40,${(h*0.75).toFixed(0)} 72,${(h*0.62).toFixed(0)} 115,${(h*0.59).toFixed(0)} C156,${(h*0.55).toFixed(0)} 185,${(h*0.42).toFixed(0)} 230,${(h*0.37).toFixed(0)} C272,${(h*0.32).toFixed(0)} 312,${(h*0.26).toFixed(0)} 350,${(h*0.16).toFixed(0)}" fill="none" stroke="#F5A64B" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="350" cy="${(h*0.16).toFixed(0)}" r="6" fill="rgba(245,166,75,0.32)"/>
+    <circle cx="350" cy="${(h*0.16).toFixed(0)}" r="3.4" fill="#FFBF73" stroke="#fff" stroke-width="1.5"/>
+  </svg>`;
+}
+
+// ============================================================================
+// NAVIGATION CHROME (Floating Pill / Compact Rail / Permanent Banking Drawer)
+// ============================================================================
+function renderStatusBar() {
+  return `<div class="status-bar"><span>10:42</span><div class="status-icons">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a7.07 7.07 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+    <svg width="17" height="11" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="2" width="18" height="10" rx="2"/><rect x="3" y="4" width="12" height="6" rx="1" fill="currentColor"/><line x1="21.5" y1="5" x2="21.5" y2="9" stroke-width="2.2" stroke-linecap="round"/></svg>
+  </div></div>`;
+}
+
+function renderNavRail(activeScreen, showToolsFab = true) {
+  const items = [
+    { id: 'home', label: 'Inicio', icon: ICONS.home(activeScreen === 'home') },
+    { id: 'market', label: 'Tasas', icon: ICONS.chart() },
+    { id: 'history', label: 'Historial', icon: ICONS.history() },
+    { id: 'settings', label: 'Ajustes', icon: ICONS.settings() }
+  ];
+  return `<aside class="nav-rail">
+    <div class="rail-logo" data-nav="home" style="cursor:pointer">K<span>b</span></div>
+    ${items.map(it => `<button class="rail-item ${activeScreen===it.id?'active':''}" data-nav="${it.id}"><div class="rail-pill">${it.icon}</div><span>${it.label}</span></button>`).join('')}
+    ${showToolsFab ? `<div class="rail-spacer"></div>
+      <button class="rail-fab" data-action="open-tools" title="Herramientas">${ICONS.apps()}<span class="coral-badge" style="position:absolute;top:-4px;right:-4px;padding:1px 5px;font-size:9px">2</span></button>` : ''}
+  </aside>`;
+}
+
+function renderPermanentDrawer(activeScreen) {
+  const items = [
+    { id: 'home', label: 'Inicio', icon: ICONS.home(activeScreen === 'home') },
+    { id: 'market', label: 'Tasas y Mercado', icon: ICONS.chart() },
+    { id: 'history', label: 'Historial', icon: ICONS.history() },
+    { id: 'settings', label: 'Ajustes', icon: ICONS.settings() }
+  ];
+  const tools = [
+    { t: 'Pagos Mixtos', icon: ICONS.wallet(), nav: 'mixed', color: 'var(--app-warm-tint)' },
+    { t: 'Divisor de Cuenta', icon: ICONS.groups(), color: 'var(--green)' },
+    { t: 'Alertas Precio', icon: ICONS.bell(), badge: 2, color: 'var(--coral)' },
+    { t: 'Calcular Vuelto', icon: ICONS.payments(), color: 'var(--app-accent-tint)' },
+    { t: 'Escáner Cámara', icon: ICONS.qr(), color: 'var(--euro-accent)' },
+    { t: 'Lista Compras', icon: ICONS.bag(), color: 'var(--green)' }
+  ];
+  return `<aside class="perm-drawer">
+    <div class="drawer-brand">
+      <div class="k-brand-word">Kam<span class="bio">bio</span></div>
+      <div class="k-status-line"><span class="k-live-dot"></span><span class="k-subtitle">Tasas al día · 2 min</span></div>
+    </div>
+    ${items.map(it => `<button class="drawer-item ${activeScreen===it.id?'active':''}" data-nav="${it.id}">${it.icon}<span>${it.label}</span></button>`).join('')}
+    <div class="drawer-section-lbl">Herramientas</div>
+    ${tools.map(tl => `<button class="drawer-tool-btn ${activeScreen===tl.nav?'active-tool':''}" ${tl.nav?`data-nav="${tl.nav}"`:'data-action="open-tools"'}>
+      <span class="drawer-tool-left"><span style="color:${tl.color};display:flex">${tl.icon}</span><span>${tl.t}</span></span>
+      ${tl.badge ? `<span class="coral-badge">${tl.badge}</span>` : ''}
+    </button>`).join('')}
+    <div class="drawer-footer-rates">
+      <div style="display:flex;justify-content:space-between;font-size:11px"><span class="k-subtitle">BCV Oficial</span><strong>58,40 Bs</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px"><span class="k-subtitle">USDT P2P</span><strong style="color:var(--green-bright)">64,20 Bs</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;padding-top:3px;border-top:1px solid var(--app-outline)"><span class="k-subtitle">Brecha hoy</span><strong style="color:var(--coral)">9,93%</strong></div>
+    </div>
+  </aside>`;
+}
+
+function renderFloatingNav(activeScreen) {
+  const items = [
+    { id: 'home', label: 'Inicio', icon: ICONS.home(activeScreen === 'home') },
+    { id: 'market', label: 'Tasas', icon: ICONS.chart() },
+    { id: 'history', label: 'Historial', icon: ICONS.history() },
+    { id: 'settings', label: 'Ajustes', icon: ICONS.settings() }
+  ];
+  return `<div class="floating-nav-wrap"><nav class="floating-nav-dock">${items.map(it => `<button class="nav-tab ${activeScreen===it.id?'active':''}" data-nav="${it.id}">${it.icon}<span>${it.label}</span></button>`).join('')}</nav></div>`;
+}
+
+// ============================================================================
+// SHARED LIVE CALCULATOR HELPER
+// ============================================================================
+function calcState() {
+  const rawNum = parseFloat(STATE.inputStr.replace(',', '.')) || 0;
+  const rate = STATE.isUsdt ? STATE.rates.USDT : STATE.rates.BCV;
+  const fromCur = STATE.swapped ? 'VES' : (STATE.isUsdt ? 'USDT' : 'USD');
+  const toCur = STATE.swapped ? (STATE.isUsdt ? 'USDT' : 'USD') : 'VES';
+  const resultVal = STATE.swapped ? (rawNum / rate) : (rawNum * rate);
+  const formattedOut = toCur === 'VES' ? `${fmtVe(resultVal)} Bs` : `${toCur === 'USD' ? '$' : ''}${fmtVe(resultVal)}${toCur === 'USDT' ? ' USDT' : ''}`;
+  const ratePairText = `1 ${STATE.isUsdt ? 'USDT' : 'USD'} = ${fmtVe(rate)} Bs`;
+  const quickPrefix = STATE.swapped ? 'Bs ' : '$';
+  const quickVals = STATE.swapped ? ['100', '500', '1000', '5000'] : ['5', '10', '20', '50'];
+  return { rawNum, rate, fromCur, toCur, resultVal, formattedOut, ratePairText, quickPrefix, quickVals };
+}
+
+function tickerStrip4() {
+  return `<div class="ticker-row cols-4" style="flex-shrink:0">
+    <div class="ticker-card bcv" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USD(18)}<span>BCV</span></div>${miniSparkline('#34B3A0','2,13 10,11 18,9 26,6 36,3')}</div><div class="ticker-val-row"><span class="ticker-price">58,40 Bs</span><span class="delta-pill">+0,8%</span></div></div>
+    <div class="ticker-card usdt" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USDT(18)}<span>USDT</span></div>${miniSparkline('#47D9AD','2,12 10,10 18,11 26,5 36,2')}</div><div class="ticker-val-row"><span class="ticker-price">64,20 Bs</span><span class="delta-pill">+1,2%</span></div></div>
+    <div class="ticker-card eur" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.EUR(18)}<span>Euro</span></div>${miniSparkline('#6B9BFF','2,11 10,9 18,10 26,7 36,4')}</div><div class="ticker-val-row"><span class="ticker-price">63,15 Bs</span><span class="delta-pill">+0,5%</span></div></div>
+    <div class="ticker-card btc" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.BTC(18)}<span>BTC</span></div>${miniSparkline('#FFC15E','2,13 10,8 18,10 26,4 36,2')}</div><div class="ticker-val-row"><span class="ticker-price">$94.250</span><span class="delta-pill">+2,4%</span></div></div>
+  </div>`;
+}
+
+function tickerGrid2x2() {
+  return `<div class="ticker-row" style="gap:10px">
+    <div class="ticker-card bcv" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USD(18)}<span>Dólar BCV</span></div>${miniSparkline('#34B3A0','2,13 10,11 18,9 26,6 36,3')}</div><div class="ticker-val-row"><span class="ticker-price">58,40 Bs</span><span class="delta-pill">+0,8%</span></div></div>
+    <div class="ticker-card usdt" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USDT(18)}<span>USDT P2P</span></div>${miniSparkline('#47D9AD','2,12 10,10 18,11 26,5 36,2')}</div><div class="ticker-val-row"><span class="ticker-price">64,20 Bs</span><span class="delta-pill">+1,2%</span></div></div>
+    <div class="ticker-card eur" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.EUR(18)}<span>Euro BCV</span></div>${miniSparkline('#6B9BFF','2,11 10,9 18,10 26,7 36,4')}</div><div class="ticker-val-row"><span class="ticker-price">63,15 Bs</span><span class="delta-pill">+0,5%</span></div></div>
+    <div class="ticker-card btc" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.BTC(18)}<span>Bitcoin</span></div>${miniSparkline('#FFC15E','2,13 10,8 18,10 26,4 36,2')}</div><div class="ticker-val-row"><span class="ticker-price">$94.250</span><span class="delta-pill">+2,4%</span></div></div>
+  </div>`;
+}
+
+// ============================================================================
+// 1. HOME SCREEN (Phone Compact / Foldable Medium / 3 WORLD-CLASS Tablet 1080dp Layouts!)
+// ============================================================================
+function renderHomeScreen(prop, dev, showModal = false) {
+  const c = calcState();
+  const isTablet = dev.w >= 840;
+  const isMedium = dev.w >= 600 && dev.w < 840;
+  const isCompact = dev.h <= 660;
+
+  const converterStacked = (extraClass = '') => `
+    <div class="converter-stack ${extraClass}">
+      <div class="sculpted-source converter-card-slot">
+        <div class="conv-top-row">
+          <div class="currency-selector-wrap">${FLAGS[c.fromCur](30)}<div class="currency-pill">${c.fromCur === 'VES' ? 'Bs' : c.fromCur} ${ICONS.chevDown()}</div></div>
+          <span class="rate-pair-txt">${c.ratePairText}</span>
+        </div>
+        <div class="money-big">${STATE.inputStr || '0'}</div>
+      </div>
+      <button class="swap-orb" data-action="swap" title="Intercambiar monedas">${ICONS.swap()}</button>
+      <div class="petrol-hero converter-card-slot">
+        <div class="conv-top-row">
+          <div class="currency-selector-wrap">${FLAGS[c.toCur](30)}<div class="currency-pill on-hero">${c.toCur === 'VES' ? 'Bs' : c.toCur} ${ICONS.chevDown()}</div></div>
+          <div class="liquid-switch on-hero">
+            <button class="ls-opt ${!STATE.isUsdt ? 'active' : ''}" data-action="ref-bcv">BCV</button>
+            <button class="ls-opt ${STATE.isUsdt ? 'active' : ''}" data-action="ref-usdt">USDT</button>
+          </div>
+        </div>
+        <div class="money-big" style="color:#FFFFFF">${c.formattedOut}</div>
+      </div>
+    </div>`;
+
+  const converterHorizontal = `
+    <div class="converter-horiz">
+      <div class="sculpted-source converter-card-slot">
+        <div class="conv-top-row">
+          <div class="currency-selector-wrap">${FLAGS[c.fromCur](30)}<div class="currency-pill">${c.fromCur === 'VES' ? 'Bs' : c.fromCur} ${ICONS.chevDown()}</div></div>
+          <span class="rate-pair-txt">${c.ratePairText}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span class="k-subtitle">Monto origen</span>
+          <div class="money-big" style="font-size:36px">${STATE.inputStr || '0'}</div>
+        </div>
+      </div>
+      <button class="swap-orb horiz" data-action="swap" title="Intercambiar monedas">${ICONS.swap()}</button>
+      <div class="petrol-hero converter-card-slot">
+        <div class="conv-top-row">
+          <div class="currency-selector-wrap">${FLAGS[c.toCur](30)}<div class="currency-pill on-hero">${c.toCur === 'VES' ? 'Bs' : c.toCur} ${ICONS.chevDown()}</div></div>
+          <div class="liquid-switch on-hero">
+            <button class="ls-opt ${!STATE.isUsdt ? 'active' : ''}" data-action="ref-bcv">BCV</button>
+            <button class="ls-opt ${STATE.isUsdt ? 'active' : ''}" data-action="ref-usdt">USDT</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span style="font-size:11.5px;color:rgba(255,255,255,0.72)">Equivalente ${STATE.isUsdt?'USDT':'BCV'}</span>
+          <div class="money-big" style="font-size:36px;color:#FFFFFF">${c.formattedOut}</div>
+        </div>
+      </div>
+    </div>`;
+
+  const keypadGrid = (cls = '') => `<div class="keypad-grid ${cls}">${['1','2','3','4','5','6','7','8','9',',','0'].map(k => `<button class="k-key" data-key="${k}">${k}</button>`).join('')}<button class="k-key backspace" data-key="back">${ICONS.backspace()}</button></div>`;
+  const quickAmountsRow = `<div class="quick-amounts-row">${c.quickVals.map(v => `<button class="quick-amt-pill" data-quick-amt="${v}">${c.quickPrefix}${v}</button>`).join('')}</div>`;
+  const toolsPill = `<div class="tools-pill" data-action="open-tools"><div class="tools-icon-box">${ICONS.apps()}</div><div class="tools-texts"><div class="tools-title">Herramientas</div><div class="tools-sub">Pagos mixtos · Divisor · Alertas · Vuelto · Escáner · Lista</div></div><span class="coral-badge">2</span><span style="color:var(--app-warm-tint);display:flex">${ICONS.chevRight()}</span></div>`;
+
+  // ---- TABLET 1080dp (3 DISTINCT WORLD-CLASS ARCHITECTURES) ----
+  if (isTablet) {
+    if (prop === 'A') {
+      // PROPUESTA A: Estación M3 Supporting-Pane (Full-Height, Zero Dead Space)
+      const equivs = [5, 10, 20, 50].map(v => ({
+        lbl: `$${v}`,
+        val: `${fmtVe(v * c.rate, 0)} Bs`,
+        amt: String(v)
+      }));
+      return `
+        <div class="k-topbar tablet-bar">
+          <div><div class="k-brand-word">Kam<span class="bio">bio</span></div><div class="k-status-line"><span class="k-live-dot"></span><span class="k-subtitle">Conversor principal · Actualizado hace 2 min</span></div></div>
+          <div class="k-icon-row">
+            <button class="outlined-cta" style="height:36px;padding:0 12px;font-size:12px;margin-right:6px" data-nav="market">${ICONS.chart()} Ver mercado</button>
+            <button class="k-icon-btn">${ICONS.bookmark()}</button>
+            <button class="k-icon-btn warm">${ICONS.share()}</button>
+            <button class="k-icon-btn">${ICONS.refresh()}</button>
+          </div>
+        </div>
+        <div class="tablet-workspace">
+          ${tickerStrip4()}
+          <div class="tablet-split">
+            <div class="pane-col" style="flex:1.14;justify-content:space-between">
+              ${converterStacked('fixed-h')}
+              <div class="k-card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div><div style="font-size:13.5px;font-weight:700">Equivalencias rápidas · ${STATE.isUsdt?'USDT':'BCV'}</div><div class="k-subtitle">Toca un monto para cargarlo · Brecha hoy 9,93%</div></div>
+                  <span style="font-size:12px;font-weight:800;color:var(--coral);background:rgba(217,79,62,0.16);padding:3px 9px;border-radius:8px">Dif 5,80 Bs</span>
+                </div>
+                <div class="equiv-grid">
+                  ${equivs.map(eq => `<div class="equiv-box" data-quick-amt="${eq.amt}"><div class="equiv-top">${eq.lbl}</div><div class="equiv-val">${eq.val}</div></div>`).join('')}
+                </div>
+                <div class="progress-track"><div class="progress-fill-coral" style="width:36%"></div></div>
+              </div>
+              ${toolsPill}
+            </div>
+            <div class="tonal-pane" style="flex:0.86;justify-content:space-between;gap:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:13.5px;font-weight:700">Teclado táctil</span>
+                <span style="font-size:11px;font-weight:700;color:var(--app-accent-tint);background:rgba(86,210,228,0.14);padding:3px 9px;border-radius:999px">${c.ratePairText}</span>
+              </div>
+              ${quickAmountsRow}
+              ${keypadGrid('tablet-pad')}
+              <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:10px;flex-shrink:0">
+                <button class="outlined-cta" style="height:42px">${ICONS.bookmark()} Guardar</button>
+                <button class="apricot-cta" style="height:42px">${ICONS.copy()} Pago Móvil</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${showModal ? renderToolsModal(prop, dev.w) : ''}`;
+    }
+
+    if (prop === 'B') {
+      // PROPUESTA B: Consola Bancaria (Permanent 218dp Sidebar + Horizontal De ⇄ A Converter + 7D Trend)
+      return `
+        <div class="k-topbar tablet-bar">
+          <div><div class="k-screen-title">Conversor de Divisas</div><div class="k-subtitle">Referencia ${STATE.isUsdt?'USDT P2P (64,20 Bs)':'BCV Oficial (58,40 Bs)'}</div></div>
+          <div class="k-icon-row">
+            <button class="k-icon-btn">${ICONS.bookmark()}</button>
+            <button class="k-icon-btn warm">${ICONS.share()}</button>
+            <button class="k-icon-btn teal">${ICONS.refresh()}</button>
+          </div>
+        </div>
+        <div class="tablet-workspace">
+          ${converterHorizontal}
+          <div class="tablet-split">
+            <div class="pane-col" style="flex:1.04;justify-content:space-between">
+              <div class="k-card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div><div style="font-size:13.5px;font-weight:700">Tendencia 7 días · Dólar BCV</div><div class="k-subtitle">Mín 57,90 · Máx 58,40 Bs</div></div>
+                  <span class="delta-pill">▲ +0,86%</span>
+                </div>
+                <div style="flex:1;display:flex;align-items:center">${heroChartSvg(108)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--app-muted)">
+                  <span>23 Dic</span><span>26 Dic</span><span>Hoy · 58,40 Bs</span>
+                </div>
+              </div>
+              ${tickerGrid2x2()}
+            </div>
+            <div class="tonal-pane" style="flex:0.96;justify-content:space-between;gap:10px">
+              ${quickAmountsRow}
+              ${keypadGrid('tablet-pad')}
+              <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;flex-shrink:0">
+                <button class="outlined-cta" style="height:40px">${ICONS.bookmark()} Guardar</button>
+                <button class="apricot-cta" style="height:40px">${ICONS.copy()} Copiar Bs</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${showModal ? renderToolsModal(prop, dev.w) : ''}`;
+    }
+
+    // PROPUESTA C: Tablero Modular Bento 12 Columnas (Todo visible sin scroll, 6 herramientas 3×2 en Inicio)
+    const inlineTools = [
+      { t: 'Pagos Mixtos', icon: ICONS.wallet(), color: 'var(--app-warm-tint)', warm: true, nav: 'mixed' },
+      { t: 'Divisor', icon: ICONS.groups(), color: 'var(--green)', warm: false },
+      { t: 'Alertas', icon: ICONS.bell(), color: 'var(--coral)', badge: 2, warm: false },
+      { t: 'Vuelto', icon: ICONS.payments(), color: 'var(--app-accent-tint)', warm: true },
+      { t: 'Escáner', icon: ICONS.qr(), color: 'var(--euro-accent)', warm: true },
+      { t: 'Lista', icon: ICONS.bag(), color: 'var(--green)', warm: false }
+    ];
+    return `
+      <div class="k-topbar tablet-bar">
+        <div><div class="k-brand-word">Kam<span class="bio">bio</span></div><div class="k-status-line"><span class="k-live-dot"></span><span class="k-subtitle">Tablero Bento · Hace 2 min</span></div></div>
+        <div class="k-icon-row">
+          <button class="k-icon-btn">${ICONS.bookmark()}</button>
+          <button class="k-icon-btn warm">${ICONS.share()}</button>
+          <button class="k-icon-btn">${ICONS.refresh()}</button>
+        </div>
+      </div>
+      <div class="tablet-workspace">
+        <div class="tablet-split">
+          <div class="pane-col" style="flex:1.34;justify-content:space-between">
+            ${converterStacked('fixed-h')}
+            <div class="grid-2col" style="align-items:stretch">
+              <div class="k-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:13px;font-weight:700">Brecha BCV / USDT</span>
+                  <span style="font-size:12.5px;font-weight:800;color:var(--coral)">9,93%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill-coral" style="width:36%"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--app-muted)"><span>BCV 58,40</span><span>Dif 5,80 Bs</span></div>
+              </div>
+              <div class="k-subcard peach" style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;cursor:pointer" data-quick-amt="100">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--app-warm-tint)">Última operación</span>
+                  <span class="k-subtitle">10:35 a.m.</span>
+                </div>
+                <div style="font-size:15px;font-weight:800">$100 → 5.840,00 Bs</div>
+                <div style="font-size:11px;font-weight:600;color:var(--app-muted)">↻ Toca para repetir</div>
+              </div>
+            </div>
+            ${tickerGrid2x2()}
+          </div>
+          <div class="pane-col" style="flex:0.96;justify-content:space-between">
+            <div class="tonal-pane" style="flex:1.42;justify-content:space-between;gap:10px;padding:14px">
+              ${quickAmountsRow}
+              ${keypadGrid('tablet-pad')}
+            </div>
+            <div class="tonal-pane" style="flex:0.92;padding:12px 14px;gap:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:12.5px;font-weight:700">Herramientas rápidas</span>
+                <span style="font-size:11px;color:var(--app-warm-tint);font-weight:600;cursor:pointer" data-action="open-tools">Ver todas</span>
+              </div>
+              <div class="bento-tools-3x2">
+                ${inlineTools.map(tl => `<div class="mini-tool-tile ${tl.warm?'warm':'cool'}" ${tl.nav?`data-nav="${tl.nav}"`:'data-action="open-tools"'}>
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="color:${tl.color};display:flex">${tl.icon}</span>
+                    ${tl.badge ? `<span class="coral-badge" style="padding:1px 5px;font-size:9px">${tl.badge}</span>` : ''}
+                  </div>
+                  <div style="font-size:11.5px;font-weight:700">${tl.t}</div>
+                </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${showModal ? renderToolsModal(prop, dev.w) : ''}`;
+  }
+
+  // ---- FOLDABLE MEDIUM (720×840) & PHONES (360×640 / 393×852) ----
+  const phoneTickers = `<div class="ticker-carousel">
+    <div class="ticker-row">
+      <div class="ticker-card bcv" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USD(18)}<span>BCV</span></div>${miniSparkline('#34B3A0','2,13 10,11 18,9 26,6 36,3')}</div><div class="ticker-val-row"><span class="ticker-price">58,40 Bs</span><span class="delta-pill">+0,8%</span></div></div>
+      <div class="ticker-card usdt" data-nav="market"><div class="ticker-top"><div class="ticker-name">${FLAGS.USDT(18)}<span>USDT</span></div>${miniSparkline('#47D9AD','2,12 10,10 18,11 26,5 36,2')}</div><div class="ticker-val-row"><span class="ticker-price">64,20 Bs</span><span class="delta-pill">+1,2%</span></div></div>
+    </div>
+    <div class="carousel-dots"><span class="cdot active"></span><span class="cdot"></span><span class="cdot"></span><span class="cdot"></span></div>
+  </div>`;
+
+  if (isMedium) {
+    return `
+      <div class="k-topbar" style="max-width:616px">
+        <div><div class="k-brand-word">Kam<span class="bio">bio</span></div><div class="k-status-line"><span class="k-live-dot"></span><span class="k-subtitle">Hace 2 min</span></div></div>
+        <div class="k-icon-row"><button class="k-icon-btn">${ICONS.bookmark()}</button><button class="k-icon-btn warm">${ICONS.share()}</button><button class="k-icon-btn">${ICONS.refresh()}</button></div>
+      </div>
+      <div class="home-body medium-portrait">
+        ${tickerStrip4()}
+        ${converterStacked('fixed-h')}
+        ${toolsPill}
+        <div class="tonal-pane" style="padding:12px 14px;gap:10px;flex:none">
+          ${quickAmountsRow}
+          ${keypadGrid('med-pad')}
+        </div>
+      </div>
+      ${showModal ? renderToolsModal(prop, dev.w) : ''}`;
+  }
+
+  return `
+    <div class="k-topbar">
+      <div><div class="k-brand-word">Kam<span class="bio">bio</span></div><div class="k-status-line"><span class="k-live-dot"></span><span class="k-subtitle">Hace 2 min</span></div></div>
+      <div class="k-icon-row"><button class="k-icon-btn">${ICONS.bookmark()}</button><button class="k-icon-btn warm">${ICONS.share()}</button><button class="k-icon-btn">${ICONS.refresh()}</button></div>
+    </div>
+    <div class="home-body ${isCompact ? 'compact' : ''}">
+      ${phoneTickers}
+      ${converterStacked()}
+      ${toolsPill}
+      ${keypadGrid(isCompact ? 'compact-pad' : '')}
+    </div>
+    ${showModal ? renderToolsModal(prop, dev.w) : ''}`;
+}
+
+// ============================================================================
+// 2. MARKET RATES SCREEN (Tablet 1080dp: Zero Meter-Long Buttons, Balanced Panes!)
+// ============================================================================
+function renderMarketScreen(prop, dev) {
+  const isTablet = dev.w >= 840;
+  const isMedium = dev.w >= 600 && dev.w < 840;
+  const chartH = dev.h <= 660 ? 124 : (isMedium ? 176 : 158);
+
+  const topbar = `<div class="k-topbar ${isTablet?'tablet-bar':''}">
+    <div><div class="k-screen-title">Tasas y Mercado</div><div class="k-subtitle">BCV · USDT · Euro · Bitcoin</div></div>
+    <div class="k-icon-row"><button class="k-icon-btn warm">${ICONS.bell()}</button><button class="k-icon-btn warm">${ICONS.share()}</button><button class="k-icon-btn teal">${ICONS.refresh()}</button></div>
+  </div>`;
+
+  const assetChips = `<div class="asset-chip-row"><div class="asset-chip active">${FLAGS.USD(18)} BCV</div><div class="asset-chip">${FLAGS.USDT(18)} USDT</div><div class="asset-chip">${FLAGS.EUR(18)} Euro</div><div class="asset-chip">${FLAGS.BTC(18)} BTC</div></div>`;
+  const alertsBanner = `<div class="k-subcard peach" style="display:flex;align-items:center;gap:10px"><div class="tools-icon-box">${ICONS.bell()}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">Alertas por precio objetivo</div><div class="k-subtitle">2 alertas vigilando precios exactos</div></div><span class="coral-badge">2</span><span style="color:var(--app-warm-tint)">${ICONS.chevRight()}</span></div>`;
+  const spreadCard = `<div class="k-card" style="display:flex;flex-direction:column;gap:9px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:14px;font-weight:700">Brecha BCV vs USDT</div><div class="k-subtitle">Diferencia cambiaria real hoy</div></div><span style="font-size:14px;font-weight:800;color:var(--coral);background:rgba(217,79,62,0.18);padding:4px 9px;border-radius:8px">9,93%</span></div><div class="progress-track"><div class="progress-fill-coral" style="width:36%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600"><span style="color:var(--app-accent-tint)">BCV: 58,40 Bs</span><span style="color:var(--app-muted)">Dif: 5,80 Bs</span><span>USDT: 64,20 Bs</span></div></div>`;
+  const refsList = `<div style="font-size:13.5px;font-weight:700">Todas las referencias</div>
+    <div class="ref-row-card selected"><div style="display:flex;align-items:center;gap:9px">${FLAGS.USD(26)}<div><div style="font-size:13px;font-weight:700">Dólar BCV</div><div class="k-subtitle">Oficial Venezuela</div></div></div><div style="display:flex;align-items:center;gap:8px">${miniSparkline('#34B3A0','2,13 10,10 20,8 36,3')}<div style="text-align:right"><div style="font-size:13px;font-weight:700">58,40 Bs</div><span class="delta-pill">+0,8%</span></div></div></div>
+    <div class="ref-row-card"><div style="display:flex;align-items:center;gap:9px">${FLAGS.USDT(26)}<div><div style="font-size:13px;font-weight:700">USDT / Paralelo</div><div class="k-subtitle">Mercado P2P</div></div></div><div style="display:flex;align-items:center;gap:8px">${miniSparkline('#47D9AD','2,12 10,11 20,6 36,2')}<div style="text-align:right"><div style="font-size:13px;font-weight:700">64,20 Bs</div><span class="delta-pill">+1,2%</span></div></div></div>
+    <div class="ref-row-card"><div style="display:flex;align-items:center;gap:9px">${FLAGS.EUR(26)}<div><div style="font-size:13px;font-weight:700">Euro BCV</div><div class="k-subtitle">Referencia EUR</div></div></div><div style="display:flex;align-items:center;gap:8px">${miniSparkline('#6B9BFF','2,11 10,9 20,8 36,4')}<div style="text-align:right"><div style="font-size:13px;font-weight:700">63,15 Bs</div><span class="delta-pill">+0,5%</span></div></div></div>`;
+  const dailyList = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:13.5px;font-weight:700">Historial diario · BCV</div><div class="k-subtitle">Toca un día para compararlo</div></div><span style="font-size:10.5px;font-weight:700;color:var(--app-warm-tint);background:rgba(245,166,75,0.16);padding:2px 8px;border-radius:999px">30 días</span></div>
+    <div class="daily-row peach"><div class="cal-badge"><span class="cal-day">29</span><span class="cal-mon">DIC</span></div><div style="flex:1"><div style="font-size:13px;font-weight:700">58,40 Bs</div><div class="k-subtitle">Hoy · Máximo del período</div></div><span class="delta-pill">+0,32%</span></div>
+    <div class="daily-row"><div class="cal-badge"><span class="cal-day">28</span><span class="cal-mon">DIC</span></div><div style="flex:1"><div style="font-size:13px;font-weight:700">58,21 Bs</div><div class="k-subtitle">Cierre oficial BCV</div></div><span class="delta-pill">+0,18%</span></div>
+    <div class="daily-row"><div class="cal-badge"><span class="cal-day">27</span><span class="cal-mon">DIC</span></div><div style="flex:1"><div style="font-size:13px;font-weight:700">58,10 Bs</div><div class="k-subtitle">Cierre oficial BCV</div></div><span class="delta-pill">+0,21%</span></div>`;
+
+  if (isTablet) {
+    if (prop === 'A') {
+      // M3 Supporting-Pane: Left full-height Hero Chart (inline periods + compact CTA), Right tonal supporting pane
+      return `${topbar}
+        <div class="tablet-workspace">
+          <div class="tablet-split">
+            <div class="pane-col" style="flex:1.35">
+              ${assetChips}
+              <div class="petrol-hero" style="flex:1;padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:14px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.82)">Dólar BCV</span><span class="delta-pill" style="color:#56E2B3;background:rgba(22,143,104,0.28)">▲ +1,42%</span></div>
+                    <div style="font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.08;margin-top:2px">58,40 Bs</div>
+                    <div style="font-size:11.5px;color:rgba(255,255,255,0.72)">BCV Oficial · Hace 2 min</div>
+                  </div>
+                  <div class="period-bar">${['7D','15D','30D','90D'].map(p => `<button class="period-pill ${STATE.marketPeriod===p?'active':''}" data-period="${p}">${p}</button>`).join('')}</div>
+                </div>
+                <div style="flex:1;display:flex;align-items:center">${heroChartSvg(224)}</div>
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div class="stat-3-row" style="flex:1">
+                    <div class="hero-stat-box"><div class="hero-stat-lbl">Mínimo</div><div class="hero-stat-val">56,90 Bs</div></div>
+                    <div class="hero-stat-box"><div class="hero-stat-lbl">Promedio</div><div class="hero-stat-val">57,85 Bs</div></div>
+                    <div class="hero-stat-box"><div class="hero-stat-lbl">Máximo</div><div class="hero-stat-val">58,40 Bs</div></div>
+                  </div>
+                  <button class="apricot-cta" style="height:48px" data-nav="home">${ICONS.calc()} Convertir</button>
+                </div>
+              </div>
+            </div>
+            <div class="tonal-pane" style="flex:0.88">
+              <div class="pane-scroll">
+                ${spreadCard}
+                ${alertsBanner}
+                ${refsList}
+                ${dailyList}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    if (prop === 'B') {
+      // Consola Bancaria (Sidebar 218dp + Horizontal 2-Zone Hero + 2-Col Details below)
+      return `${topbar}
+        <div class="tablet-workspace">
+          <div class="petrol-hero" style="padding:18px 20px;display:grid;grid-template-columns:1fr 1.25fr;gap:20px;align-items:center;flex-shrink:0">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              ${assetChips}
+              <div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;color:rgba(255,255,255,0.8)">Dólar BCV Oficial</span><span class="delta-pill" style="color:#56E2B3;background:rgba(22,143,104,0.28)">▲ +1,42%</span></div>
+                <div style="font-size:36px;font-weight:800;letter-spacing:-1px">58,40 Bs</div>
+              </div>
+              <div class="stat-3-row">
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Mín</div><div class="hero-stat-val">56,90</div></div>
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Prom</div><div class="hero-stat-val">57,85</div></div>
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Máx</div><div class="hero-stat-val">58,40</div></div>
+              </div>
+              <div><button class="apricot-cta" style="height:40px" data-nav="home">${ICONS.calc()} Convertir con BCV</button></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:flex-end"><div class="period-bar">${['7D','15D','30D','90D'].map(p => `<button class="period-pill ${STATE.marketPeriod===p?'active':''}" data-period="${p}">${p}</button>`).join('')}</div></div>
+              ${heroChartSvg(168)}
+            </div>
+          </div>
+          <div class="tablet-split">
+            <div class="pane-scroll" style="flex:1">${spreadCard}${alertsBanner}${refsList}</div>
+            <div class="tonal-pane" style="flex:0.95"><div class="pane-scroll">${dailyList}</div></div>
+          </div>
+        </div>`;
+    }
+
+    // Propuesta C: Bento 4-KPI Top Strip + 2-Col Bento Below
+    return `${topbar}
+      <div class="tablet-workspace">
+        ${tickerStrip4()}
+        <div class="tablet-split">
+          <div class="petrol-hero" style="flex:1.4;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><div style="font-size:13px;color:rgba(255,255,255,0.78)">Evolución Dólar BCV</div><div style="font-size:32px;font-weight:800">58,40 Bs <span class="delta-pill" style="vertical-align:middle;color:#56E2B3;background:rgba(22,143,104,0.28)">+1,42%</span></div></div>
+              <div class="period-bar">${['7D','15D','30D','90D'].map(p => `<button class="period-pill ${STATE.marketPeriod===p?'active':''}" data-period="${p}">${p}</button>`).join('')}</div>
+            </div>
+            <div style="flex:1;display:flex;align-items:center">${heroChartSvg(220)}</div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="stat-3-row" style="flex:1">
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Mínimo</div><div class="hero-stat-val">56,90 Bs</div></div>
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Promedio</div><div class="hero-stat-val">57,85 Bs</div></div>
+                <div class="hero-stat-box"><div class="hero-stat-lbl">Máximo</div><div class="hero-stat-val">58,40 Bs</div></div>
+              </div>
+              <button class="apricot-cta" style="height:46px" data-nav="home">${ICONS.calc()} Convertir</button>
+            </div>
+          </div>
+          <div class="pane-col" style="flex:0.95">
+            ${spreadCard}
+            ${alertsBanner}
+            <div class="tonal-pane" style="flex:1;padding:12px 14px"><div class="pane-scroll">${dailyList}</div></div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Phone & Foldable Medium
+  const heroMobile = `<div class="petrol-hero" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13.5px;font-weight:600;color:rgba(255,255,255,0.82)">Dólar BCV</span><span class="delta-pill" style="color:#56E2B3;background:rgba(22,143,104,0.28)">▲ +1,42%</span></div><div style="font-size:34px;font-weight:800;margin-top:2px">58,40 Bs</div><div style="font-size:11.5px;color:rgba(255,255,255,0.72)">BCV Oficial · Hace 2 min</div></div>
+    ${heroChartSvg(chartH)}
+    <div class="period-bar full">${['7D','15D','30D','90D'].map(p => `<button class="period-pill ${STATE.marketPeriod===p?'active':''}" data-period="${p}">${p}</button>`).join('')}</div>
+    <div class="stat-3-row"><div class="hero-stat-box"><div class="hero-stat-lbl">Mínimo</div><div class="hero-stat-val">56,90 Bs</div></div><div class="hero-stat-box"><div class="hero-stat-lbl">Promedio</div><div class="hero-stat-val">57,85 Bs</div></div><div class="hero-stat-box"><div class="hero-stat-lbl">Máximo</div><div class="hero-stat-val">58,40 Bs</div></div></div>
+    <button class="apricot-cta full" data-nav="home">${ICONS.calc()} Convertir con BCV</button>
+  </div>`;
+
+  if (isMedium) {
+    return `${topbar}<div class="scroll-body"><div class="medium-wrap">${assetChips}${heroMobile}<div class="grid-2col"><div style="display:flex;flex-direction:column;gap:10px">${alertsBanner}${spreadCard}</div><div style="display:flex;flex-direction:column;gap:8px">${refsList}</div></div>${dailyList}</div></div>`;
+  }
+  return `${topbar}<div class="scroll-body"><div class="compact-stack">${assetChips}${heroMobile}${alertsBanner}${spreadCard}${refsList}${dailyList}</div></div>`;
+}
+
+// ============================================================================
+// 3. HISTORY SCREEN (Tablet 1080dp: Balanced Filter Pane + 2-Col Feed, ZERO Blank Void!)
+// ============================================================================
+function renderHistoryScreen(prop, dev) {
+  const isTablet = dev.w >= 840;
+  const isMedium = dev.w >= 600 && dev.w < 840;
+
+  const topbar = `<div class="k-topbar ${isTablet?'tablet-bar':''}">
+    <div><div class="k-screen-title">Historial</div><div class="k-subtitle">12 operaciones · Últimos 30 días</div></div>
+    <div class="k-icon-row"><button class="k-icon-btn">${ICONS.calendar()}</button><button class="k-icon-btn coral">${ICONS.trash()}</button></div>
+  </div>`;
+
+  const historyCard = (from, to, type, time, rate, outTxt, inTxt, peach) => `<div class="k-subcard ${peach ? 'peach' : ''}">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="dual-flags"><div class="f1">${FLAGS[from](26)}</div><div class="f2">${FLAGS[to](26)}</div></div>
+      <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:5px"><span style="font-size:13px;font-weight:700">${from==='VES'?'Bs':from} → ${to==='VES'?'Bs':to}</span><span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(245,166,75,0.16);color:var(--app-warm-tint)">${type}</span></div><div class="k-subtitle">${time} · Tasa ${rate}</div></div>
+      <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--app-warm-tint)">${outTxt}</div><div class="k-subtitle">${inTxt}</div></div>
+    </div>
+    <div class="hist-card-actions"><span class="hist-act">↻ Repetir</span><span class="hist-act">${ICONS.copy()} Pago Móvil</span><span class="hist-act">${ICONS.share()} Compartir</span></div>
+  </div>`;
+
+  const cards = [
+    historyCard('USD', 'VES', 'Conversión', '10:35 a. m.', '58,40', '5.840,00 Bs', '$100,00', true),
+    historyCard('USDT', 'VES', 'Conversión', '09:12 a. m.', '64,20', '3.210,00 Bs', '50,00 USDT', false),
+    historyCard('USD', 'VES', 'Escáner', 'Ayer 6:40 p. m.', '58,21', '1.426,15 Bs', '$24,50', true),
+    historyCard('EUR', 'VES', 'Vuelto', 'Ayer 2:15 p. m.', '63,15', '1.263,00 Bs', '€20,00', false),
+    historyCard('USD', 'VES', 'Pago Mixto', '27 Dic', '58,10', '1.489,20 Bs', '$25,50 rest.', false),
+    historyCard('USDT', 'VES', 'Conversión', '26 Dic', '63,90', '6.390,00 Bs', '100,00 USDT', true)
+  ];
+
+  if (isTablet) {
+    if (prop === 'A') {
+      // M3 Filter Rail Pane (300dp, full height, zero blank void) + 2-Col Operations Grid
+      return `${topbar}
+        <div class="tablet-workspace">
+          <div class="tablet-split">
+            <div class="tonal-pane" style="width:300px;flex:none;justify-content:space-between;gap:14px">
+              <div class="petrol-hero" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div><div style="font-size:11px;color:rgba(255,255,255,0.72)">Resumen período</div><div style="font-size:20px;font-weight:800">12 registros</div></div>
+                  <span class="delta-pill" style="color:#fff;background:var(--apricot)">30 días</span>
+                </div>
+                <div class="stat-3-row">
+                  <div class="hero-stat-box"><div class="hero-stat-val">8</div><div class="hero-stat-lbl">Conv.</div></div>
+                  <div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Escán.</div></div>
+                  <div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Vueltos</div></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:11.5px;font-weight:700;color:var(--app-muted);text-transform:uppercase;letter-spacing:0.6px">Período</div>
+                <div class="pill-wrap"><span class="hist-pill">Todo</span><span class="hist-pill">Hoy</span><span class="hist-pill">7 días</span><span class="hist-pill active">30 días</span><span class="hist-pill">${ICONS.calendar()} Rango</span></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:11.5px;font-weight:700;color:var(--app-muted);text-transform:uppercase;letter-spacing:0.6px">Tipo de movimiento</div>
+                <div class="pill-wrap"><span class="hist-pill subtle-active">Todos</span><span class="hist-pill">Conversión</span><span class="hist-pill">Escáner</span><span class="hist-pill">Vuelto</span><span class="hist-pill">Pagos Mixtos</span></div>
+              </div>
+              <button class="outlined-cta full" style="height:40px;color:var(--coral);border-color:rgba(217,79,62,0.35)">${ICONS.trash()} Limpiar historial</button>
+            </div>
+            <div class="pane-scroll">
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Hoy</span><span class="k-subtitle">2 movimientos</span></div>
+              <div class="grid-2col">${cards[0]}${cards[1]}</div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-top:4px"><span>Esta semana</span><span class="k-subtitle">4 movimientos</span></div>
+              <div class="grid-2col">${cards[2]}${cards[3]}${cards[4]}${cards[5]}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    if (prop === 'B') {
+      // Consola Bancaria (Compact Horizontal KPI Banner + Inline Filter Bar + 2-Col Feed)
+      return `${topbar}
+        <div class="tablet-workspace">
+          <div class="petrol-hero" style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0">
+            <div><div style="font-size:11.5px;color:rgba(255,255,255,0.72)">Actividad reciente</div><div style="font-size:22px;font-weight:800">12 registros</div></div>
+            <div class="stat-3-row" style="width:320px">
+              <div class="hero-stat-box"><div class="hero-stat-val">8</div><div class="hero-stat-lbl">Conversiones</div></div>
+              <div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Escaneos</div></div>
+              <div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Vueltos</div></div>
+            </div>
+            <button class="apricot-cta" style="height:38px">${ICONS.calendar()} Últimos 30 días</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0">
+            <div class="pill-row"><span class="hist-pill">Todo</span><span class="hist-pill">Hoy</span><span class="hist-pill">7d</span><span class="hist-pill active">30d</span></div>
+            <div class="pill-row"><span class="hist-pill subtle-active">Todos</span><span class="hist-pill">Conversión</span><span class="hist-pill">Escáner</span><span class="hist-pill">Vuelto</span></div>
+          </div>
+          <div class="pane-scroll"><div class="grid-2col">${cards.join('')}</div></div>
+        </div>`;
+    }
+
+    // Propuesta C: 4-KPI Bento Row + Filters + 2-Col Bento Feed
+    return `${topbar}
+      <div class="tablet-workspace">
+        <div class="grid-4col" style="flex-shrink:0">
+          <div class="petrol-hero" style="padding:12px 16px"><div style="font-size:11px;color:rgba(255,255,255,0.74)">Total período</div><div style="font-size:24px;font-weight:800;margin-top:2px">12</div></div>
+          <div class="k-card" style="padding:12px 16px"><div class="k-subtitle">Conversiones</div><div style="font-size:24px;font-weight:800;color:var(--app-warm-tint);margin-top:2px">8</div></div>
+          <div class="k-card" style="padding:12px 16px"><div class="k-subtitle">Escaneos OCR</div><div style="font-size:24px;font-weight:800;color:var(--app-accent-tint);margin-top:2px">2</div></div>
+          <div class="k-card" style="padding:12px 16px"><div class="k-subtitle">Vueltos y Mixtos</div><div style="font-size:24px;font-weight:800;color:var(--green-bright);margin-top:2px">2</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+          <div class="pill-row"><span class="hist-pill">Todo</span><span class="hist-pill">Hoy</span><span class="hist-pill">7 días</span><span class="hist-pill active">30 días</span><span class="hist-pill">${ICONS.calendar()} Rango</span></div>
+          <div class="pill-row"><span class="hist-pill subtle-active">Todos</span><span class="hist-pill">Conversión</span><span class="hist-pill">Escáner</span><span class="hist-pill">Vuelto</span></div>
+        </div>
+        <div class="pane-scroll"><div class="grid-2col">${cards.join('')}</div></div>
+      </div>`;
+  }
+
+  const heroSummary = `<div class="petrol-hero" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:11.5px;color:rgba(255,255,255,0.72)">Actividad del período</div><div style="font-size:20px;font-weight:700">12 registros</div></div><div style="display:inline-flex;align-items:center;gap:6px;background:var(--apricot);color:#fff;padding:8px 12px;border-radius:999px;font-size:11.5px;font-weight:700">${ICONS.calendar()} 30 días</div></div><div class="stat-3-row"><div class="hero-stat-box"><div class="hero-stat-val">8</div><div class="hero-stat-lbl">Conversiones</div></div><div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Escaneos</div></div><div class="hero-stat-box"><div class="hero-stat-val">2</div><div class="hero-stat-lbl">Vueltos</div></div></div></div>`;
+  const filters = `<div style="display:flex;flex-direction:column;gap:8px"><div class="pill-row"><span class="hist-pill">Todo</span><span class="hist-pill">Hoy</span><span class="hist-pill">7 días</span><span class="hist-pill active">30 días</span><span class="hist-pill">${ICONS.calendar()} Rango</span></div><div class="pill-row"><span class="hist-pill subtle-active">Todos</span><span class="hist-pill">Conversión</span><span class="hist-pill">Escáner</span><span class="hist-pill">Vuelto</span></div></div>`;
+
+  if (isMedium) return `${topbar}<div class="scroll-body"><div class="medium-wrap">${heroSummary}${filters}<div class="grid-2col">${cards.slice(0,4).join('')}</div></div></div>`;
+  return `${topbar}<div class="scroll-body"><div class="compact-stack">${heroSummary}${filters}${cards.slice(0,3).join('')}</div></div>`;
+}
+
+// ============================================================================
+// 4. SETTINGS SCREEN (Tablet A = True M3 List-Detail! B & C = Balanced 2-Col Masonry)
+// ============================================================================
+function renderSettingsScreen(prop, dev) {
+  const isTablet = dev.w >= 840;
+  const isMedium = dev.w >= 600 && dev.w < 840;
+  const topbar = `<div class="k-topbar ${isTablet?'tablet-bar':''}"><div class="k-screen-title">Ajustes</div></div>`;
+
+  const group1 = `<div class="k-card"><div class="settings-group-title">Tasas y monedas</div><div class="liquid-switch full"><button class="ls-opt active">Automática</button><button class="ls-opt">Manual</button></div><div class="settings-strip"><div style="min-width:0"><div class="k-subtitle">Tasas activas</div><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">BCV 58,40 Bs · USDT 64,20 Bs</div></div><button class="k-icon-btn teal" style="width:34px;height:34px">${ICONS.refresh()}</button></div><div class="settings-row"><div class="settings-icon-box">${ICONS.currency()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Monedas favoritas</div><div class="k-subtitle">Inicio: USD → Bs · 6 monedas</div></div><span style="color:var(--app-muted)">${ICONS.chevRight()}</span></div></div>`;
+  const group2 = `<div class="k-card"><div class="settings-group-title">Notificaciones</div><div class="settings-row" style="padding-top:0"><div class="settings-icon-box warm">${ICONS.bell()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Avisos de cambio de tasa</div><div class="k-subtitle">Te avisamos cuando suban o bajen</div></div><div class="liquid-toggle on"><div class="liquid-toggle-knob"></div></div></div><div style="font-size:12px;font-weight:600;margin-top:6px">Divisas que quieres seguir</div><div class="filter-chip-4"><div class="m3-chip on">BCV</div><div class="m3-chip on">USDT</div><div class="m3-chip">Euro</div><div class="m3-chip">BTC</div></div><div class="liquid-switch full" style="height:38px;margin-bottom:8px"><button class="ls-opt">15 min</button><button class="ls-opt active">30 min</button><button class="ls-opt">1 hora</button></div><div class="settings-row"><div class="settings-icon-box warm">${ICONS.bell()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Alertas por precio objetivo</div><div class="k-subtitle">2 activas ahora</div></div><span class="coral-badge">2</span><span style="color:var(--app-warm-tint)">${ICONS.chevRight()}</span></div></div>`;
+  const group3 = `<div class="k-card"><div class="settings-group-title">Personalización</div><div class="settings-row" style="padding-top:0"><div class="settings-icon-box warm">${ICONS.palette()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Apariencia y texto</div><div class="k-subtitle">Tema ${STATE.appTheme==='dark'?'Oscuro':'Claro'} · Texto normal</div></div><span style="color:var(--app-muted)">${ICONS.chevRight()}</span></div><div class="settings-row"><div class="settings-icon-box">${ICONS.calc()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Formato de números</div><div class="k-subtitle">1.234,56 · 2 decimales</div></div><span style="color:var(--app-muted)">${ICONS.chevRight()}</span></div><div class="settings-row"><div class="settings-icon-box">${ICONS.qr()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Vibrar al escanear</div><div class="k-subtitle">Confirmación táctil con cámara</div></div><div class="liquid-toggle on"><div class="liquid-toggle-knob"></div></div></div></div>`;
+  const group4 = `<div class="k-card"><div class="settings-group-title">Kambio y privacidad</div><div class="settings-row" style="padding-top:0"><div class="settings-icon-box warm">${ICONS.share()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Compartir Kambio con amigos</div><div class="k-subtitle">Recomienda la app por WhatsApp</div></div><span style="color:var(--app-warm-tint)">${ICONS.chevRight()}</span></div><div class="settings-row"><div class="settings-icon-box">${ICONS.shield()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600">Política de privacidad</div><div class="k-subtitle">Tus datos permanecen en tu dispositivo</div></div><span style="color:var(--app-muted)">${ICONS.chevRight()}</span></div><div class="settings-row"><div class="settings-icon-box coral">${ICONS.trash()}</div><div style="flex:1"><div style="font-size:13.5px;font-weight:600;color:var(--coral)">Borrar datos del dispositivo</div><div class="k-subtitle">Elimina historial, listas y ajustes</div></div></div></div>`;
+
+  if (isTablet && prop === 'A') {
+    // True M3 Canonical List-Detail Settings! (Interactive categories on left, clean detail pane on right)
+    const cats = [
+      { id: 'rates', t: 'Tasas y monedas', s: 'Automática · USD → Bs', icon: ICONS.currency(), cls: '', panel: group1 + group3 },
+      { id: 'notif', t: 'Notificaciones', s: 'BCV, USDT · Cada 30 min', icon: ICONS.bell(), cls: 'warm', panel: group2 },
+      { id: 'theme', t: 'Personalización', s: `Tema ${STATE.appTheme==='dark'?'Oscuro':'Claro'} · Formato VE`, icon: ICONS.palette(), cls: 'warm', panel: group3 },
+      { id: 'priv',  t: 'Kambio y privacidad', s: '100% privado local', icon: ICONS.shield(), cls: '', panel: group4 }
+    ];
+    const activeCat = cats.find(x => x.id === STATE.settingsCat) || cats[0];
+    return `${topbar}
+      <div class="tablet-workspace">
+        <div class="tablet-split">
+          <div class="tonal-pane" style="width:310px;flex:none;justify-content:space-between;gap:8px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${cats.map(ct => `<button class="settings-cat-btn ${ct.id===activeCat.id?'active':''}" data-setcat="${ct.id}">
+                <div class="settings-icon-box ${ct.cls}">${ct.icon}</div>
+                <div style="min-width:0;flex:1"><div style="font-size:13.5px;font-weight:700">${ct.t}</div><div class="k-subtitle">${ct.s}</div></div>
+              </button>`).join('')}
+            </div>
+            <div style="padding:10px 12px;border-top:1px solid var(--app-outline)">
+              <div style="font-size:14px;font-weight:700">Kam<span style="color:var(--app-warm-tint)">bio</span> v1.0</div>
+              <div class="k-subtitle">Tus datos nunca salen del dispositivo</div>
+            </div>
+          </div>
+          <div class="pane-scroll" style="padding:0 8px"><div style="max-width:600px;display:flex;flex-direction:column;gap:14px">${activeCat.panel}</div></div>
+        </div>
+      </div>`;
+  }
+
+  if (isTablet || isMedium) {
+    return `${topbar}<div class="scroll-body"><div class="grid-2col" style="max-width:960px;margin:0 auto"><div style="display:flex;flex-direction:column;gap:12px">${group1}${group3}</div><div style="display:flex;flex-direction:column;gap:12px">${group2}${group4}</div></div></div>`;
+  }
+  return `${topbar}<div class="scroll-body"><div class="compact-stack">${group1}${group2}${group3}${group4}</div></div>`;
+}
+
+// ============================================================================
+// 5. MIXED PAYMENT SCREEN (Tablet POS Split-Screen — Zero Stretched Inputs!)
+// ============================================================================
+function renderMixedScreen(prop, dev) {
+  const isTablet = dev.w >= 840;
+  const isMedium = dev.w >= 600 && dev.w < 840;
+  const topbar = `<div class="k-topbar ${isTablet?'tablet-bar':''}">
+    <div style="display:flex;align-items:center;gap:8px"><button class="k-icon-btn" style="width:36px;height:36px" data-nav="home">${ICONS.back()}</button><div><div class="k-screen-title">Pagos Mixtos</div><div class="k-subtitle">Efectivo USD + Pago Móvil / Punto en Bs</div></div></div>
+    <button class="k-icon-btn">${ICONS.trash()}</button>
+  </div>`;
+
+  const heroCard = `<div class="petrol-hero" style="padding:18px;display:flex;flex-direction:column;gap:11px"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.8px;color:var(--apricot-bright)">RESTANTE A PAGAR EN BOLÍVARES (BCV)</div><div style="font-size:34px;font-weight:800;letter-spacing:-0.9px;line-height:1.05">1.489,20 Bs</div><div style="font-size:12px;color:rgba(255,255,255,0.82)">Equivalente a $25,50 · Total $45,50</div><div class="progress-track" style="background:rgba(255,255,255,0.14)"><div class="progress-fill-apricot" style="width:44%"></div></div><button class="apricot-cta full" style="height:42px">${ICONS.copy()} Copiar 1.489,20 Bs · Pago Móvil</button></div>`;
+  const rateSwitch = `<div class="liquid-switch tall"><button class="ls-opt active"><span>Tasa BCV</span><span class="ls-sub">58,40 Bs</span></button><button class="ls-opt"><span>Tasa USDT</span><span class="ls-sub">64,20 Bs</span></button></div>`;
+  const card1 = `<div class="k-card" style="display:flex;flex-direction:column;gap:9px"><div style="font-size:13.5px;font-weight:700">1. Total de la compra</div><div style="display:flex;align-items:center;gap:8px"><div class="m3-input" style="flex:1"><span>45,50</span></div><div class="currency-pill">${FLAGS.USD(18)} USD ${ICONS.chevDown()}</div></div></div>`;
+  const card2 = `<div class="k-card" style="display:flex;flex-direction:column;gap:9px"><div style="font-size:13.5px;font-weight:700">2. Abono en efectivo (USD)</div><div class="m3-input"><span><span style="color:var(--apricot);font-weight:800">$ </span>20,00</span></div><div class="bills-row"><div class="bill-pill">+$1</div><div class="bill-pill">+$5</div><div class="bill-pill">+$10</div><div class="bill-pill">+$20</div><div class="bill-pill">+$50</div></div></div>`;
+  const card3 = `<div class="k-card" style="display:flex;flex-direction:column;gap:9px"><div style="font-size:13.5px;font-weight:700">3. Abono adicional en Bolívares</div><div class="m3-input"><span style="opacity:0.45">0,00</span><span style="font-size:13px;color:var(--app-muted)">Bs</span></div></div>`;
+  const actions = `<div style="display:grid;grid-template-columns:1fr 1.25fr;gap:10px"><button class="outlined-cta full" style="height:42px">${ICONS.bookmark()} Guardar</button><button class="apricot-cta full" style="height:42px">${ICONS.share()} Compartir PNG</button></div>`;
+  const receiptBreakdown = `<div class="k-card" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <div style="font-size:12.5px;font-weight:700;color:var(--app-warm-tint);margin-bottom:4px">Desglose en caja</div>
+    <div class="receipt-line"><span class="k-subtitle">Total compra</span><strong>$45,50</strong></div>
+    <div class="receipt-line"><span class="k-subtitle">Abono efectivo USD</span><strong style="color:var(--green-bright)">− $20,00</strong></div>
+    <div class="receipt-line"><span class="k-subtitle">Abono adicional Bs</span><strong>0,00 Bs</strong></div>
+    <div class="receipt-line"><span style="font-weight:700">Restante (BCV 58,40)</span><strong style="color:var(--app-warm-tint);font-size:14px">1.489,20 Bs</strong></div>
+  </div>`;
+
+  if (isTablet) {
+    if (prop === 'C') {
+      // Bento POS: Top Horizontal Petrol Banner + 3-Column Bento Inputs Below
+      return `${topbar}
+        <div class="tablet-workspace">
+          <div class="petrol-hero" style="padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-shrink:0">
+            <div style="flex:1">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.8px;color:var(--apricot-bright)">RESTANTE A PAGAR EN BOLÍVARES (BCV)</div>
+              <div style="font-size:36px;font-weight:800;letter-spacing:-1px">1.489,20 Bs <span style="font-size:14px;font-weight:500;color:rgba(255,255,255,0.75)">($25,50 de $45,50)</span></div>
+              <div class="progress-track" style="background:rgba(255,255,255,0.14);margin-top:8px;max-width:440px"><div class="progress-fill-apricot" style="width:44%"></div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;width:270px;flex-shrink:0">
+              ${rateSwitch}
+              <button class="apricot-cta full" style="height:40px">${ICONS.copy()} Copiar Pago Móvil</button>
+            </div>
+          </div>
+          <div class="grid-3col" style="flex:1">
+            <div class="pane-col">${card1}${receiptBreakdown}</div>
+            <div class="pane-col">${card2}<div class="k-subcard peach" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px"><div style="font-size:12.5px;font-weight:700">Tip rápido en caja</div><div class="k-subtitle" style="white-space:normal">Toca los billetes (+$1..+$50) para sumar el efectivo entregado al instante.</div></div></div>
+            <div class="pane-col" style="justify-content:space-between">${card3}<div class="tonal-pane" style="gap:10px"><div style="font-size:12.5px;font-weight:700">Guardar o enviar comprobante</div>${actions}</div></div>
+          </div>
+        </div>`;
+    }
+    // Propuesta A & B: Left Full-Height Live Receipt Pane + Right Input Workbench
+    return `${topbar}
+      <div class="tablet-workspace">
+        <div class="tablet-split">
+          <div class="tonal-pane" style="flex:0.92;justify-content:space-between;gap:12px">
+            ${heroCard}
+            ${receiptBreakdown}
+            ${actions}
+          </div>
+          <div class="pane-col" style="flex:1.08;justify-content:space-between">
+            ${rateSwitch}
+            ${card1}
+            ${card2}
+            ${card3}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (isMedium) return `${topbar}<div class="scroll-body"><div class="medium-wrap">${heroCard}${rateSwitch}<div class="grid-2col">${card1}${card2}</div>${card3}${actions}</div></div>`;
+  return `${topbar}<div class="scroll-body"><div class="compact-stack">${heroCard}${rateSwitch}${card1}${card2}${card3}${actions}</div></div>`;
+}
+
+// ============================================================================
+// 6. TOOLS MODAL
+// ============================================================================
+function renderToolsModal(prop, screenW) {
+  const use3Cols = screenW >= 700;
+  const maxW = use3Cols ? '620px' : '420px';
+  const tiles = [
+    { t: 'Pagos Mixtos', s: 'USD + Bs en caja', icon: ICONS.wallet(), color: 'var(--app-warm-tint)', warm: true, nav: 'mixed' },
+    { t: 'Divisor', s: 'Cuentas en grupo', icon: ICONS.groups(), color: 'var(--green)', warm: false },
+    { t: 'Alertas Precio', s: '2 activas', icon: ICONS.bell(), color: 'var(--coral)', badge: 2, warm: false },
+    { t: 'Calcular Vuelto', s: 'Efectivo y divisas', icon: ICONS.payments(), color: 'var(--app-accent-tint)', warm: true },
+    { t: 'Escanear', s: 'Precios con cámara', icon: ICONS.qr(), color: 'var(--euro-accent)', warm: true },
+    { t: 'Lista Compras', s: 'Presupuesto en $', icon: ICONS.bag(), color: 'var(--green)', warm: false }
+  ];
+  return `<div class="modal-scrim" data-action="close-modal"><div class="elevated-dialog" style="max-width:${maxW}" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:18px;font-weight:700">Herramientas</div><div class="k-subtitle">Utilidades rápidas para tus pagos y compras</div></div><button class="k-icon-btn" style="width:36px;height:36px" data-action="close-modal">${ICONS.close()}</button></div>
+    <div class="dialog-divider"></div>
+    <div class="bento-grid ${use3Cols ? 'cols-3' : ''}">${tiles.map(tl => `<div class="tool-tile ${tl.warm ? 'warm' : 'cool'}" ${tl.nav ? `data-nav="${tl.nav}"` : ''}><div style="display:flex;align-items:center;justify-content:space-between"><div style="width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:${tl.color}">${tl.icon}</div>${tl.badge ? `<span class="coral-badge">${tl.badge}</span>` : ''}</div><div><div style="font-size:13px;font-weight:700">${tl.t}</div><div class="k-subtitle" style="font-size:11px">${tl.s}</div></div></div>`).join('')}</div>
+  </div></div>`;
+}
+
+// ============================================================================
+// DEVICE FRAME BUILDER & RENDER ENGINE
+// ============================================================================
+function buildDeviceHtml(prop, devKey, screenKey, scale) {
+  const dev = DEVICES[devKey];
+  const isTopLevel = ['home', 'market', 'history', 'settings', 'modal'].includes(screenKey);
+  const isTablet = dev.w >= 840;
+  const usePermanentDrawer = isTablet && prop === 'B';
+  const useRail = !usePermanentDrawer && dev.w >= 600 && (isTopLevel || isTablet);
+  const activeNav = screenKey === 'modal' ? 'home' : screenKey;
+
+  let innerScreen = '';
+  if (screenKey === 'home') innerScreen = renderHomeScreen(prop, dev, false);
+  else if (screenKey === 'modal') innerScreen = renderHomeScreen(prop, dev, true);
+  else if (screenKey === 'market') innerScreen = renderMarketScreen(prop, dev);
+  else if (screenKey === 'history') innerScreen = renderHistoryScreen(prop, dev);
+  else if (screenKey === 'settings') innerScreen = renderSettingsScreen(prop, dev);
+  else if (screenKey === 'mixed') innerScreen = renderMixedScreen(prop, dev);
+
+  const scaledW = Math.round(dev.w * scale);
+  const scaledH = Math.round(dev.h * scale);
+
+  return `<div class="device-wrapper">
+    <div class="device-caption"><strong>Propuesta ${prop}</strong> · ${dev.name} (${dev.w}×${dev.h} dp) <span class="m3-pill">${dev.m3Class}</span></div>
+    <div class="device-bezel ${dev.isTablet ? 'tablet' : ''}"><div class="device-viewport-outer" style="width:${scaledW}px;height:${scaledH}px">
+      <div class="android-screen" data-app-theme="${STATE.appTheme}" style="width:${dev.w}px;height:${dev.h}px;transform:scale(${scale})">
+        ${renderStatusBar()}
+        <div class="app-shell">
+          ${usePermanentDrawer ? renderPermanentDrawer(activeNav) : (useRail ? renderNavRail(activeNav, prop !== 'C') : '')}
+          <div class="app-main">${innerScreen}${(!useRail && !usePermanentDrawer && isTopLevel) ? renderFloatingNav(activeNav) : ''}</div>
+        </div>
+        <div class="gesture-bar"><div class="gesture-pill"></div></div>
+      </div>
+    </div></div>
+  </div>`;
+}
+
+function computeScale(dev, isCompare) {
+  const vw = Math.min(window.innerWidth - 48, 1420);
+  const vh = Math.max(window.innerHeight - 235, 480);
+  if (isCompare) {
+    const colW = (vw - 56) / 3;
+    return Math.min(1, Math.max(0.28, Math.min(colW / dev.w, (vh * 0.92) / dev.h)));
+  }
+  return Math.min(1, Math.max(0.45, Math.min((vw - 24) / dev.w, (vh * 0.94) / dev.h)));
+}
+
+function render() {
+  const pInfo = PROPOSALS[STATE.proposal];
+  document.getElementById('proposalInfo').innerHTML = STATE.compare
+    ? `<div class="proposal-info-text"><h2>Comparativa Tablet / Plegable / Teléfono — Propuestas A vs B vs C</h2><p>Cada propuesta aplica un patrón real de diseño para pantallas grandes: <strong>A</strong> (Estación M3 Supporting-Pane + List-Detail), <strong>B</strong> (Consola Bancaria con Sidebar 218dp + Conversor Horizontal De⇄A) y <strong>C</strong> (Tablero Modular Bento 12 columnas). Prueba el teclado, las pestañas y el cambio de tema.</p></div><div class="proposal-tags"><span class="ptag accent">Interactivo 1:1</span><span class="ptag">Sin botones estirados</span></div>`
+    : `<div class="proposal-info-text"><h2>${pInfo.title}</h2><p>${pInfo.desc}</p></div><div class="proposal-tags">${pInfo.tags.map((t, i) => `<span class="ptag ${i===0?'accent':''}">${t}</span>`).join('')}</div>`;
+
+  const dev = DEVICES[STATE.device];
+  const scale = computeScale(dev, STATE.compare);
+  const stage = document.getElementById('stage');
+  stage.innerHTML = STATE.compare
+    ? ['A', 'B', 'C'].map(p => buildDeviceHtml(p, STATE.device, STATE.screen, scale)).join('')
+    : buildDeviceHtml(STATE.proposal, STATE.device, STATE.screen, scale);
+
+  document.querySelectorAll('#proposalSelector .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prop === STATE.proposal));
+  document.querySelectorAll('#deviceSelector .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dev === STATE.device));
+  document.querySelectorAll('#screenSelector .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.scr === STATE.screen));
+  document.querySelectorAll('#themeToggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.themeVal === STATE.appTheme));
+  document.querySelectorAll('#compareToggle .seg-btn').forEach(b => b.classList.toggle('active-teal', (b.dataset.compareVal === 'compare') === STATE.compare));
+}
+
+document.addEventListener('click', (e) => {
+  const propBtn = e.target.closest('[data-prop]');
+  if (propBtn) { STATE.proposal = propBtn.dataset.prop; STATE.compare = false; render(); return; }
+  const devBtn = e.target.closest('[data-dev]');
+  if (devBtn) { STATE.device = devBtn.dataset.dev; render(); return; }
+  const scrBtn = e.target.closest('[data-scr]');
+  if (scrBtn) { STATE.screen = scrBtn.dataset.scr; render(); return; }
+  const thBtn = e.target.closest('[data-theme-val]');
+  if (thBtn) { STATE.appTheme = thBtn.dataset.themeVal; render(); return; }
+  const cmpBtn = e.target.closest('[data-compare-val]');
+  if (cmpBtn) { STATE.compare = cmpBtn.dataset.compareVal === 'compare'; render(); return; }
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) { STATE.screen = navBtn.dataset.nav; render(); return; }
+  const catBtn = e.target.closest('[data-setcat]');
+  if (catBtn) { STATE.settingsCat = catBtn.dataset.setcat; render(); return; }
+  const quickBtn = e.target.closest('[data-quick-amt]');
+  if (quickBtn) { STATE.inputStr = quickBtn.dataset.quickAmt; render(); return; }
+  const keyBtn = e.target.closest('[data-key]');
+  if (keyBtn) {
+    const k = keyBtn.dataset.key;
+    if (k === 'back') STATE.inputStr = STATE.inputStr.length > 1 ? STATE.inputStr.slice(0, -1) : '0';
+    else if (k === ',') { if (!STATE.inputStr.includes(',')) STATE.inputStr += ','; }
+    else STATE.inputStr = STATE.inputStr === '0' ? k : (STATE.inputStr.length < 9 ? STATE.inputStr + k : STATE.inputStr);
+    render(); return;
+  }
+  const periodBtn = e.target.closest('[data-period]');
+  if (periodBtn) { STATE.marketPeriod = periodBtn.dataset.period; render(); return; }
+  const actBtn = e.target.closest('[data-action]');
+  if (actBtn) {
+    const act = actBtn.dataset.action;
+    if (act === 'swap') STATE.swapped = !STATE.swapped;
+    else if (act === 'ref-bcv') STATE.isUsdt = false;
+    else if (act === 'ref-usdt') STATE.isUsdt = true;
+    else if (act === 'open-tools') STATE.screen = 'modal';
+    else if (act === 'close-modal') STATE.screen = 'home';
+    render();
+  }
+});
+
+window.addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>

@@ -37,7 +37,7 @@ enum class MarketRateAsset(
     val targetCurrency: Currency,
     val sourceCurrency: Currency
 ) {
-    BCV("BCV", "USD BCV", "Dólar Oficial BCV", "Banco Central de Venezuela", "Bs", Currency.VES, Currency.USD),
+    BCV("BCV", "USD BCV", "Dólar Oficial BCV", "Tasa Oficial de Referencia", "Bs", Currency.VES, Currency.USD),
     USDT("USDT", "USDT", "Tether USDT / Paralelo", "Referencia de mercado P2P", "Bs", Currency.VES, Currency.USDT),
     EUR("EUR", "Euro", "Euro Oficial BCV", "Referencia europea en Bs", "Bs", Currency.VES, Currency.EUR),
     BTC("BTC", "Bitcoin", "Bitcoin (BTC)", "Cotización spot internacional", "USD", Currency.USD, Currency.BTC)
@@ -64,7 +64,7 @@ enum class NumberFormatStyle(
     val label: String,
     val example: String
 ) {
-    VENEZUELAN('.', ',', "Venezolano", "1.234,56"),
+    VENEZUELAN('.', ',', "Latino", "1.234,56"),
     INTERNATIONAL(',', '.', "Internacional", "1,234.56")
 }
 
